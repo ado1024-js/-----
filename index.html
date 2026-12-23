@@ -1,0 +1,4052 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>양정고등학교 탐방</title>
+<style>
+  :root {
+    --ink: #1f2937;
+    --ink-soft: #374151;
+    --cream: #fffdf5;
+    --panel: #fff9e6;
+    --mint: #c9f2d9;
+    --sky: #cbeeff;
+    --pink: #ffd7e6;
+    --yellow: #ffe47a;
+    --peach: #ffdfb8;
+    --lavender: #e8def8;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #222b3a;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    color: var(--ink);
+  }
+
+  #gameWrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* ---- Cute Pixel-Bordered Retro Floating UI ---- */
+  .pill-btn, .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 0 3px 0 var(--ink);
+    background: var(--cream);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1;
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  .pill-btn {
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+  }
+
+  .pill-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 var(--ink);
+    background: #fff6c9;
+  }
+
+  .pill-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+
+  #topHud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 20;
+    flex-wrap: wrap;
+  }
+
+  #topHud .group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+
+  .brand-pill {
+    background: linear-gradient(180deg, #ffe7f1 0%, #ffcfe3 100%);
+    font-size: 14px;
+    padding: 8px 13px;
+  }
+
+  .brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    border: 2px solid var(--ink);
+    background: #fff;
+    font-size: 13px;
+  }
+
+  .loc-pill {
+    background: var(--mint);
+    font-size: 13px;
+    padding: 8px 13px;
+  }
+
+  .loc-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: #22c55e;
+    animation: pulseDot 1.6s infinite;
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.25); opacity: 0.75; }
+  }
+
+  .btn-sky { background: var(--sky); }
+  .btn-yellow { background: var(--yellow); }
+  .btn-lavender { background: var(--lavender); }
+  .btn-peach { background: var(--peach); }
+
+  /* Floor transition toast banner */
+  #floorBanner {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    padding: 10px 22px;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 0 4px 0 var(--ink);
+    background: #fff9d6;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 25;
+    text-align: center;
+  }
+
+  #floorBanner.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  #floorBanner small {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #5b6472;
+    margin-top: 2px;
+  }
+
+  /* Fade overlay for floor/building transitions */
+  #fadeOverlay {
+    position: absolute;
+    inset: 0;
+    background: #141a24;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 40;
+  }
+
+  /* Bottom-left controls / hint */
+  #bottomLeft {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  #hintPill {
+    pointer-events: auto;
+    background: rgba(255, 253, 245, 0.94);
+    font-size: 12px;
+    padding: 7px 11px;
+    gap: 8px;
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 2px 5px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 0 1px 0 var(--ink);
+    font-size: 11px;
+    font-weight: 900;
+  }
+
+  /* Touch / Mobile D-Pad */
+  #touchControls {
+    display: none;
+    pointer-events: auto;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 4px;
+  }
+
+  .dpad button, #touchActBtn {
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 0 3px 0 var(--ink);
+    background: rgba(255, 253, 245, 0.92);
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--ink);
+    touch-action: none;
+  }
+
+  .dpad button:active, #touchActBtn:active, .dpad button.pressed {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ink);
+    background: var(--yellow);
+  }
+
+  #touchActBtn {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: var(--yellow);
+    font-size: 18px;
+  }
+
+  /* Collapsible Minimap Widget (bottom-right, Vibe App Gallery vibe) */
+  #minimapBox {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 0 4px 0 var(--ink);
+    background: var(--cream);
+    overflow: hidden;
+    z-index: 22;
+    transition: width 0.2s ease;
+  }
+
+  #minimapHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    background: var(--yellow);
+    border-bottom: 3px solid var(--ink);
+    font-size: 12px;
+    font-weight: 900;
+  }
+
+  #minimapHeader .mini-btns {
+    display: flex;
+    gap: 4px;
+  }
+
+  #minimapHeader button {
+    border: 2px solid var(--ink);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    cursor: pointer;
+    box-shadow: 0 1px 0 var(--ink);
+  }
+
+  #minimapHeader button:hover { background: var(--sky); }
+
+  #minimapBody {
+    padding: 6px;
+    background: #f5f0e1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  #minimapBox.collapsed #minimapBody { display: none; }
+  #minimapBox.collapsed #minimapHeader { border-bottom: none; }
+
+  #minimapCanvas {
+    display: block;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: #2b3545;
+  }
+
+  #floorMapOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(20, 26, 36, 0.78);
+  }
+
+  #floorMapOverlay.open { display: flex; }
+
+  .floor-map-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(96vw, 1500px);
+    height: min(94vh, 1000px);
+    overflow: hidden;
+    border: 4px solid var(--ink);
+    border-radius: 18px;
+    background: var(--cream);
+    box-shadow: 0 6px 0 var(--ink);
+  }
+
+  .floor-map-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 3px solid var(--ink);
+    background: var(--yellow);
+  }
+
+  .floor-map-header strong { font-size: 17px; }
+  .floor-map-header small { display: block; margin-top: 3px; color: var(--ink-soft); font-weight: 700; }
+
+  .floor-map-header button {
+    flex: 0 0 auto;
+    border: 2.5px solid var(--ink);
+    border-radius: 9px;
+    padding: 7px 11px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+
+  .floor-map-stage {
+    display: grid;
+    flex: 1 1 auto;
+    min-height: 0;
+    place-items: center;
+    overflow: hidden;
+    padding: 18px;
+    background: #26303d;
+  }
+
+  #floorMapCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    border: 3px solid var(--ink);
+    border-radius: 8px;
+    background: #26303d;
+    image-rendering: pixelated;
+  }
+
+  .floor-map-footer {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-top: 2px solid var(--ink);
+    background: #fff9e6;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .mini-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+
+  .mini-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    border: 1.5px solid var(--ink);
+    display: inline-block;
+  }
+
+  /* Interactive floating prompt button (clickable on desktop/mobile) */
+  #interactBtn {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 23;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 0 4px 0 var(--ink);
+    background: #ffe47a;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 900;
+    padding: 10px 18px;
+    cursor: pointer;
+    animation: bob 1.1s infinite ease-in-out;
+  }
+
+  #interactBtn .e-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid var(--ink);
+    background: #fff;
+    font-size: 13px;
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-4px); }
+  }
+
+  /* RPG Maker Dialogue Box */
+  #dialogueBox {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(680px, calc(100vw - 36px));
+    border: 4px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: 0 6px 0 var(--ink);
+    background: #fffdf5;
+    padding: 14px 18px 16px;
+    z-index: 35;
+    display: none;
+    cursor: pointer;
+  }
+
+  #dialogueBox.open { display: block; }
+
+  #dialogueSpeaker {
+    display: inline-block;
+    position: relative;
+    top: -26px;
+    margin-bottom: -18px;
+    padding: 4px 12px;
+    border: 3px solid var(--ink);
+    border-radius: 11px;
+    box-shadow: 0 2px 0 var(--ink);
+    background: var(--sky);
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  #dialogueText {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--ink);
+    min-height: 46px;
+    white-space: pre-wrap;
+  }
+
+  #dialogueNext {
+    text-align: right;
+    font-size: 12px;
+    font-weight: 900;
+    color: #5b6472;
+    margin-top: 6px;
+  }
+
+  /* Modals (Elevator, Structure Guide, Help) */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 26, 36, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    width: min(560px, 100%);
+    max-height: 86vh;
+    overflow-y: auto;
+    border: 4px solid var(--ink);
+    border-radius: 20px;
+    box-shadow: 0 6px 0 var(--ink);
+    background: var(--cream);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--pink);
+    border-bottom: 3px solid var(--ink);
+    font-size: 16px;
+    font-weight: 900;
+  }
+
+  .modal-header button {
+    border: 2.5px solid var(--ink);
+    border-radius: 9px;
+    background: #fff;
+    padding: 4px 9px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+
+  .modal-body {
+    padding: 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    font-weight: 600;
+  }
+
+  .school-quiz-status {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .school-quiz-stat {
+    padding: 8px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: #fff;
+    text-align: center;
+  }
+
+  .school-quiz-stat strong {
+    display: block;
+    font-size: 18px;
+  }
+
+  .school-quiz-question {
+    min-height: 48px;
+    margin: 12px 0;
+    font-size: 16px;
+    font-weight: 900;
+  }
+
+  .school-quiz-options {
+    display: grid;
+    gap: 8px;
+  }
+
+  .school-quiz-answer,
+  .school-quiz-primary {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 0 var(--ink);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .school-quiz-primary {
+    margin-top: 10px;
+    background: #cbeeff;
+    text-align: center;
+  }
+
+  .school-quiz-answer:disabled { cursor: default; }
+  .school-quiz-answer.correct { background: #dcfce7; border-color: #15803d; }
+  .school-quiz-answer.incorrect { background: #fee2e2; border-color: #b91c1c; }
+  .school-quiz-feedback { min-height: 24px; margin: 10px 0 0; font-weight: 900; }
+  .school-quiz-warning { color: #b91c1c; font-size: 12px; }
+
+  .ev-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .ev-btn {
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 0 3px 0 var(--ink);
+    background: #fff;
+    padding: 16px 6px;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+
+  .ev-btn:hover { background: var(--yellow); transform: translateY(-2px); }
+  .ev-btn.current { background: var(--mint); cursor: default; }
+  .ev-btn small { display: block; font-size: 10px; margin-top: 4px; font-weight: 800; color: #4b5563; }
+
+  .struct-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.9fr;
+    gap: 10px;
+    margin-top: 10px;
+    align-items: stretch;
+  }
+
+  .struct-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .struct-node {
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: 12px;
+    font-weight: 800;
+    background: #fff;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+
+  .struct-node.main { background: #fef3c7; }
+  .struct-node.annex { background: #dbeafe; }
+  .struct-node.field { background: #dcfce7; }
+  .struct-node.b1 { background: #ffe4e6; }
+  .struct-node.active { outline: 3px solid #ef4444; background: #fde68a; }
+
+  .info-list {
+    margin: 8px 0 0 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* Responsive touch display */
+  @media (hover: none) and (pointer: coarse), (max-width: 780px) {
+    #touchControls { display: flex; }
+    #hintPill { display: none; }
+    .loc-pill { font-size: 11px; padding: 6px 9px; }
+    .pill-btn { font-size: 11.5px; padding: 6px 9px; }
+    .brand-pill { font-size: 12px; padding: 6px 9px; }
+    #interactBtn { bottom: 150px; }
+  }
+</style>
+</head>
+<body>
+<div id="gameWrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top Floating Pills -->
+  <div id="topHud">
+    <div class="group">
+      <div class="pill-badge brand-pill">
+        <span class="brand-icon">🏫</span>
+        <span>양정고등학교 탐방</span>
+      </div>
+      <div class="pill-badge loc-pill">
+        <span class="loc-dot"></span>
+        <span id="locText">지금 [본관 1층 · 중앙현관]에 있어요</span>
+      </div>
+    </div>
+    <div class="group">
+      <button class="pill-btn btn-sky" id="btnGuide">🧭 건물 구조도</button>
+      <button class="pill-btn btn-yellow" id="btnHelp">❓ 도움말</button>
+      <button class="pill-btn btn-lavender" id="btnSound">🔇 소리 OFF</button>
+      <button class="pill-btn btn-peach" id="btnHome">🏠 처음 위치</button>
+    </div>
+  </div>
+
+  <!-- Floor Transition Toast -->
+  <div id="floorBanner">
+    <span id="floorBannerTitle">본관 1층</span>
+    <small id="floorBannerSub">중앙현관 · 행정실 · 숙직실 · 1-1 ~ 1-2반 · 교과학습실 1</small>
+  </div>
+
+  <!-- Clickable Interaction Prompt -->
+  <button id="interactBtn" type="button">
+    <span class="e-key">E</span>
+    <span id="interactLabel">이동하기</span>
+  </button>
+
+  <!-- Bottom Left Hints & Touch Controls -->
+  <div id="bottomLeft">
+    <div class="pill-badge" id="hintPill">
+      <span><span class="kbd">WASD</span> / <span class="kbd">↑↓←→</span> 이동</span>
+      <span><span class="kbd">Shift</span> 달리기</span>
+      <span><span class="kbd">E</span> 계단·문·대화</span>
+      <span><span class="kbd">M</span> 지도</span>
+    </div>
+    <div id="touchControls">
+      <div class="dpad">
+        <div></div>
+        <button type="button" data-dir="up">▲</button>
+        <div></div>
+        <button type="button" data-dir="left">◀</button>
+        <div></div>
+        <button type="button" data-dir="right">▶</button>
+        <div></div>
+        <button type="button" data-dir="down">▼</button>
+        <div></div>
+      </div>
+      <button type="button" id="touchActBtn">E</button>
+    </div>
+  </div>
+
+  <!-- Bottom Right Collapsible Minimap (Current Floor ONLY) -->
+  <div id="minimapBox">
+    <div id="minimapHeader">
+      <span id="minimapTitle">본관 1층 지도</span>
+      <div class="mini-btns">
+        <button type="button" id="btnMiniSize">확대</button>
+        <button type="button" id="btnOpenFloorMap">지도 열기</button>
+        <button type="button" id="btnMiniToggle">지도 접기</button>
+      </div>
+    </div>
+    <div id="minimapBody">
+      <canvas id="minimapCanvas" width="210" height="72"></canvas>
+      <div class="mini-legend">
+        <span><i class="swatch" style="background:#d9a66b"></i>복도</span>
+        <span><i class="swatch" style="background:#f59e0b"></i>계단</span>
+        <span><i class="swatch" style="background:#38bdf8"></i>별관문</span>
+        <span><i class="swatch" style="background:#a78bfa"></i>E/V</span>
+        <span><i class="swatch" style="background:#4ade80"></i>운동장</span>
+        <span><i class="swatch" style="background:#ef4444"></i>나</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="floorMapOverlay" aria-hidden="true">
+    <section class="floor-map-panel" role="dialog" aria-modal="true" aria-labelledby="floorMapTitle">
+      <header class="floor-map-header">
+        <div>
+          <strong id="floorMapTitle">현재 층 지도</strong>
+          <small>각 공간의 이름과 위치를 확인할 수 있습니다.</small>
+        </div>
+        <button type="button" id="closeFloorMap">닫기 ✕</button>
+      </header>
+      <div class="floor-map-stage" id="floorMapStage">
+        <canvas id="floorMapCanvas" aria-label="현재 층 시설 지도"></canvas>
+      </div>
+      <footer class="floor-map-footer">🔴 현재 위치　　🟠 계단·연결 통로　　교실과 시설은 지도 안에 이름으로 표시됩니다.</footer>
+    </section>
+  </div>
+
+  <!-- RPG Dialogue Box -->
+  <div id="dialogueBox">
+    <div id="dialogueSpeaker">안내</div>
+    <div id="dialogueText"></div>
+    <div id="dialogueNext">[E / 클릭] 닫기 ▾</div>
+  </div>
+
+  <!-- Transition Fade Overlay -->
+  <div id="fadeOverlay"></div>
+
+  <!-- Elevator Floor Modal -->
+  <div class="modal-backdrop" id="evModal">
+    <div class="modal-card">
+      <div class="modal-header" style="background:#e8def8">
+        <span>🛗 본관 엘리베이터 (E/V)</span>
+        <button type="button" data-close="evModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>이동할 본관 층을 선택하세요. (지하·별관·운동장은 계단/연결통로로 이동해요!)</p>
+        <div class="ev-grid" id="evButtons"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Structure Guide Modal -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-card">
+      <div class="modal-header" style="background:#cbeeff">
+        <span>🧭 양정고 실제 동선·층간 연결 구조</span>
+        <button type="button" data-close="guideModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>게임 화면과 미니맵은 <b>현재 있는 층만</b> 독립적으로 보여줍니다. 다른 층·별관·운동장은 계단과 연결문으로 직접 건너가야 해요!</p>
+        <div class="struct-grid" id="structDiagram">
+          <div class="struct-col">
+            <div style="font-weight:900; text-align:center; font-size:12px;">옆 건물 (별관 · 층 사이 배치)</div>
+            <div class="struct-node annex" data-map="annex_4" style="margin-top:26px">별관 4층 · 정독실(청명관)<br><small>↔ 본관 4층 서편 (登龍門)</small></div>
+            <div class="struct-node annex" data-map="annex_3">별관 3층 · 창의융합과학실·진로활동실<br><small>↔ 본관 3층 서편 파란문</small></div>
+            <div class="struct-node annex" data-map="annex_2">별관 2층 · 체력단련실·교원휴게실·영재학급<br><small>↔ 본관 2층 서편 파란문</small></div>
+            <div class="struct-node annex" data-map="annex_1">별관 1층 · 시청각실(음악실)·학생회실<br><small>↔ 본관 1층 서편 파란문</small></div>
+          </div>
+          <div class="struct-col">
+            <div style="font-weight:900; text-align:center; font-size:12px;">본관 &amp; 운동장 (나무 마루 복도)</div>
+            <div class="struct-node main" data-map="main_5">본관 5층 · 다목적실(내부 사서실·도서관·소학습실)·교과실·미술실·화장실</div>
+            <div class="struct-node main" data-map="main_4">본관 4층 · 3-1~3-7반·진학지도실2·상담실·온라인실·생활지도실·교과교실3·화장실</div>
+            <div class="struct-node field" data-map="landing_35">3~4층 중앙 계단참 ↔ <b>구름다리</b> ↔ <b>운동장(야외)</b></div>
+            <div class="struct-node main" data-map="main_3">본관 3층 · 2-1~2-7반·진학지도실1·지구/물리실·화장실</div>
+            <div class="struct-node main" data-map="main_2">본관 2층 · 교무실·1-3~1-6반·방송/전산·화학/생명실·화장실</div>
+            <div class="struct-node main" data-map="main_1">본관 1층 · 중앙현관·행정실·숙직실·보건·1-1~1-2·교과학습실1</div>
+            <div class="struct-node b1" data-map="main_b1">지하 1층 · <b>매점</b>·창고·학생휴게실 <small>(동편 계단 ↓)</small></div>
+          </div>
+        </div>
+        <ul class="info-list">
+          <li><b>1층 동쪽 공간:</b> 행정실과 숙직실은 서로 다른 별도의 공간이에요.</li>
+          <li><b>1학년 교실 변경:</b> 구 1-3반 → <b>교과학습실 1</b>, 구 1-4~1-7반 → <b>1-3반~1-6반</b></li>
+          <li><b>5층 다목적실:</b> 복도 문 하나로 입장하면 내부에 <b>사서실·도서관·소학습실</b>이 있어요.</li>
+          <li><b>지하 1층:</b> 구 다용도실 → <b>매점</b>으로 변경 완료!</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-card">
+      <div class="modal-header" style="background:#ffe47a">
+        <span>❓ 조작법 &amp; 탐험 팁</span>
+        <button type="button" data-close="helpModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <ul class="info-list">
+          <li><b>이동:</b> 방향키(↑↓←→) 또는 WASD (Shift 누르면 달리기!)</li>
+          <li><b>상호작용:</b> 계단, 파란 연결문(옆 건물), 운동장 유리문, E/V, NPC, 주요 사물 앞에서 <b>E키</b> (또는 화면 하단 노란 버튼 클릭)</li>
+          <li><b>교실 출입:</b> 교실과 특별실 문은 열려 있어서 복도에서 바로 걸어 들어갈 수 있어요!</li>
+          <li><b>운동장 가는 법:</b> 본관 <b>3층 중앙 계단</b>에서 위로 올라가거나 <b>4층 중앙 계단</b>에서 내려가면 나오는 <b>3층~4층 계단참</b> 북쪽 유리문에서 E를 누르세요!</li>
+          <li><b>옆 건물(별관) 가는 법:</b> 본관 1~4층 <b>왼쪽 화장실 앞 복도 끝의 서편 계단</b>에서 파란 양개문으로 건너가세요! (4층 연결문은 <b>登龍門</b> 현판이 붙어 있어요!)</li>
+          <li><b>지하 매점 가는 법:</b> 본관 <b>1층 오른쪽(동편) 계단</b>에서 아래로 내려가세요!</li>
+          <li><b>학교 구조 퀴즈:</b> 1층 정문에서 E를 눌러 3분 동안 도전하세요. 정답마다 10점이며 최고 점수는 이 기기에 저장됩니다.</li>
+          <li><b>미니맵:</b> 우측 하단의 <b>지도 열기</b> 또는 M 키를 누르면 현재 층의 큰 지도가 열리고 각 교실·시설 이름을 볼 수 있어요.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="schoolQuizModal">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="schoolQuizTitle">
+      <div class="modal-header" style="background:#dcfce7">
+        <span id="schoolQuizTitle">🏫 학교 구조 퀴즈</span>
+        <button type="button" id="closeSchoolQuiz" aria-label="퀴즈 닫기">✕</button>
+      </div>
+      <div class="modal-body" id="schoolQuizContent"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS & TILE TYPES
+  // =========================================================================
+  const TILE = 48; // Rendered pixels per tile (24x24 pixel art scaled 2x!)
+  const STAIR_TILES = 2;
+  const PX = 2;    // Art pixel scale
+
+  const T = {
+    VOID: 0,
+    WOOD: 1,        // Main corridor warm wooden planks
+    CLASS: 2,       // Classroom cream checker
+    LAB: 3,         // Science lab cool tile
+    OFFICE: 4,      // Office / Admin warm carpet
+    MINT: 5,        // Health room mint tile
+    RESTROOM: 6,    // Restroom sky-white tile
+    HALL: 7,        // Multipurpose bright maple floor
+    STUDY: 8,       // Small study room / 청명관 cozy floor
+    STORE: 9,       // Basement canteen warm checker
+    GRANITE: 10,    // Stairs landing / lobby granite
+    TACTILE: 11,    // Yellow tactile warning block
+    BRIDGE: 12,     // Annex connecting tile bridge
+    GRASS: 13,      // Playground green turf
+    GRASS_ALT: 14,  // Playground grass stripe
+    TRACK: 15,      // Running track dirt
+    COURT: 16,      // Basketball court blue-gray
+    WALL: 20,       // Solid plaster wall
+    WALL_WIN: 21,   // Wall with sunny window
+    WALL_BLUE: 22,  // Blue stair/corridor accent wall
+    WALL_GLASS: 23, // Interior partition glass wall
+    WALL_BRICK: 24, // Annex / exterior brick wall
+    WALL_DARK: 25,  // Wall cap / outer rim
+    STAIR_UP: 30,   // Stair going UP (visual)
+    STAIR_DOWN: 31, // Stair going DOWN (visual)
+    DOOR_BLUE: 32,  // Blue double door to annex
+    DOOR_GLASS: 33, // Glass double door to playground / entrance
+    EV_TILE: 34,    // Elevator lobby tile
+    HEDGE: 35,      // Playground hedge wall
+    LINE: 36,       // White soccer pitch line overlay floor (walkable)
+    RUG: 37         // Welcome / principal rug
+  };
+
+  const WALL_COLOR = '#9aa9b8';
+
+  const SOLID_TILES = new Set([
+    T.VOID, T.WALL, T.WALL_WIN, T.WALL_BLUE, T.WALL_GLASS,
+    T.WALL_BRICK, T.WALL_DARK, T.HEDGE
+  ]);
+
+  // =========================================================================
+  // 2. PROCEDURAL RETRO SOUND (Web Audio API)
+  // =========================================================================
+  let soundOn = false;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playBeep(freq, dur = 0.08, type = 'triangle', vol = 0.06, endFreq = null) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      const now = audioCtx.currentTime;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    } catch (_) {}
+  }
+
+  function sfxStep() { playBeep(140 + Math.random() * 40, 0.035, 'sine', 0.025); }
+  function sfxTransition() {
+    playBeep(360, 0.09, 'triangle', 0.07, 560);
+    setTimeout(() => playBeep(580, 0.12, 'triangle', 0.06, 760), 70);
+  }
+  function sfxElevator() {
+    playBeep(660, 0.16, 'sine', 0.08);
+    setTimeout(() => playBeep(880, 0.24, 'sine', 0.08), 140);
+  }
+  function sfxTalk() { playBeep(520 + Math.random() * 140, 0.04, 'square', 0.025); }
+
+  // =========================================================================
+  // 3. PIXEL ART TEXTURE CACHE (24x24 -> 48x48 crisp tiles!)
+  // =========================================================================
+  const tileCache = {};
+
+  function makeTileCanvas(drawFn) {
+    const c = document.createElement('canvas');
+    c.width = 24;
+    c.height = 24;
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    drawFn(x);
+    return c;
+  }
+
+  function pxRect(c, x, y, w, h, col) {
+    c.fillStyle = col;
+    c.fillRect(x, y, w, h);
+  }
+
+  function initTiles() {
+    // 1. Warm Wooden Plank Corridor ("나무 마루")
+    tileCache[T.WOOD] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#d9a66b');
+      // 4 planks horizontally
+      pxRect(c, 0, 0, 24, 5, '#dfaf76');
+      pxRect(c, 0, 6, 24, 5, '#d19b5e');
+      pxRect(c, 0, 12, 24, 5, '#e2b67e');
+      pxRect(c, 0, 18, 24, 5, '#cf995c');
+      // Plank seams
+      pxRect(c, 0, 5, 24, 1, '#a9753f');
+      pxRect(c, 0, 11, 24, 1, '#a9753f');
+      pxRect(c, 0, 17, 24, 1, '#a9753f');
+      pxRect(c, 0, 23, 24, 1, '#a9753f');
+      // Vertical stagger joints
+      pxRect(c, 8, 0, 1, 5, '#b27d46');
+      pxRect(c, 18, 6, 1, 5, '#b27d46');
+      pxRect(c, 4, 12, 1, 5, '#b27d46');
+      pxRect(c, 14, 18, 1, 5, '#b27d46');
+      // Wood grain streaks & subtle shine
+      pxRect(c, 2, 2, 4, 1, '#ecc797');
+      pxRect(c, 12, 1, 6, 1, '#c89256');
+      pxRect(c, 4, 8, 7, 1, '#e1ae73');
+      pxRect(c, 19, 8, 3, 1, '#bb854b');
+      pxRect(c, 10, 14, 8, 1, '#edd0a3');
+      pxRect(c, 3, 20, 5, 1, '#dfad72');
+      pxRect(c, 16, 21, 5, 1, '#ba8449');
+      // Tiny nail dots
+      pxRect(c, 7, 1, 1, 1, '#8c5c2d');
+      pxRect(c, 17, 9, 1, 1, '#8c5c2d');
+    });
+
+    // Helper for cute checker tiles
+    const checker = (a, b, line) => makeTileCanvas(c => {
+      pxRect(c, 0, 0, 12, 12, a);
+      pxRect(c, 12, 0, 12, 12, b);
+      pxRect(c, 0, 12, 12, 12, b);
+      pxRect(c, 12, 12, 12, 12, a);
+      pxRect(c, 0, 11, 24, 1, line);
+      pxRect(c, 0, 23, 24, 1, line);
+      pxRect(c, 11, 0, 1, 24, line);
+      pxRect(c, 23, 0, 1, 24, line);
+    });
+
+    tileCache[T.CLASS] = checker('#f6efe0', '#ece1cb', '#dfd2b8');
+    tileCache[T.LAB] = checker('#e1edf0', '#d2e2e7', '#bdcfd5');
+    tileCache[T.OFFICE] = checker('#eae3d5', '#e0d8c8', '#cfc5b3');
+    tileCache[T.MINT] = checker('#e5f7ee', '#d5efe3', '#b9dccb');
+    tileCache[T.RESTROOM] = checker('#f0f8ff', '#d6ecff', '#bad8f4');
+    tileCache[T.STORE] = checker('#fff5dc', '#ffe7b3', '#eccf92');
+    tileCache[T.STUDY] = checker('#efe8f8', '#e5dcf2', '#d2c5e6');
+    tileCache[T.RUG] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#d96b6b');
+      pxRect(c, 2, 2, 20, 20, '#e6837f');
+      pxRect(c, 4, 4, 16, 16, '#d96b6b');
+      pxRect(c, 6, 6, 12, 12, '#c85a5a');
+      pxRect(c, 10, 10, 4, 4, '#f5d27d');
+    });
+
+    // Multipurpose Hall brighter maple wood
+    tileCache[T.HALL] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#f0cc96');
+      pxRect(c, 0, 0, 24, 7, '#f5d7a8');
+      pxRect(c, 0, 8, 24, 7, '#eac28a');
+      pxRect(c, 0, 16, 24, 7, '#f3d29e');
+      pxRect(c, 0, 7, 24, 1, '#d3a66c');
+      pxRect(c, 0, 15, 24, 1, '#d3a66c');
+      pxRect(c, 0, 23, 24, 1, '#d3a66c');
+      pxRect(c, 10, 0, 1, 7, '#d3a66c');
+      pxRect(c, 19, 8, 1, 7, '#d3a66c');
+      pxRect(c, 6, 16, 1, 7, '#d3a66c');
+    });
+
+    // Granite / Stair landing tile
+    tileCache[T.GRANITE] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#d9dde3');
+      pxRect(c, 0, 0, 11, 11, '#e1e4e9');
+      pxRect(c, 12, 12, 11, 11, '#e1e4e9');
+      pxRect(c, 0, 11, 24, 1, '#bfc5cf');
+      pxRect(c, 11, 0, 1, 24, '#bfc5cf');
+      pxRect(c, 0, 23, 24, 1, '#bfc5cf');
+      pxRect(c, 23, 0, 1, 24, '#bfc5cf');
+      pxRect(c, 3, 4, 1, 1, '#aeb5c2');
+      pxRect(c, 17, 6, 1, 1, '#aeb5c2');
+      pxRect(c, 6, 18, 1, 1, '#aeb5c2');
+    });
+
+    // Yellow Tactile Paving Block (점자블록)
+    tileCache[T.TACTILE] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#f4c842');
+      pxRect(c, 0, 0, 24, 2, '#f9dc7a');
+      pxRect(c, 0, 22, 24, 2, '#cf9d1e');
+      for (let rx = 2; rx < 22; rx += 5) {
+        for (let ry = 4; ry < 20; ry += 5) {
+          pxRect(c, rx, ry, 3, 3, '#ffe378');
+          pxRect(c, rx + 1, ry + 2, 2, 1, '#c99519');
+        }
+      }
+      c.strokeStyle = '#9e7414';
+      c.strokeRect(0.5, 0.5, 23, 23);
+    });
+
+    // Annex tile bridge (inspired by 514.mp4 / 517.mp4 small square tiles!)
+    tileCache[T.BRIDGE] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#b8b3b0');
+      for (let gx = 0; gx < 24; gx += 6) {
+        for (let gy = 0; gy < 24; gy += 6) {
+          pxRect(c, gx, gy, 5, 5, ((gx + gy) / 6) % 2 === 0 ? '#a8a2a0' : '#9c9694');
+          pxRect(c, gx, gy, 5, 1, '#bfb9b6');
+        }
+      }
+    });
+
+    // Elevator floor tile
+    tileCache[T.EV_TILE] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#cbd5e1');
+      pxRect(c, 1, 1, 22, 22, '#e2e8f0');
+      pxRect(c, 11, 0, 2, 24, '#64748b');
+      pxRect(c, 0, 0, 24, 2, '#475569');
+      pxRect(c, 3, 4, 6, 16, '#cbd5e1');
+      pxRect(c, 15, 4, 6, 16, '#cbd5e1');
+      pxRect(c, 5, 6, 2, 12, '#f1f5f9');
+      pxRect(c, 17, 6, 2, 12, '#f1f5f9');
+    });
+
+    // Stair UP / DOWN
+    const makeStair = (isUp) => {
+      const stair = document.createElement('canvas');
+      stair.width = TILE * STAIR_TILES;
+      stair.height = TILE * STAIR_TILES;
+      const c = stair.getContext('2d');
+      c.imageSmoothingEnabled = false;
+      c.scale(stair.width / TILE, stair.height / TILE);
+      const treads = ['#e0ad69', '#d49a58', '#c98b4d', '#bd7e43', '#ad713d', '#9b6334'];
+
+      pxRect(c, 5, 5, 38, 40, 'rgba(15, 23, 42, 0.30)');
+      for (let i = 0; i < treads.length; i++) {
+        const width = isUp ? 24 + i * 3 : 39 - i * 3;
+        const x = Math.floor((48 - width) / 2);
+        const y = 2 + i * 7;
+        pxRect(c, x - 3, y + 1, 3, 6, '#57351e');
+        pxRect(c, x - 2, y + 1, 1, 6, '#bd8451');
+        pxRect(c, x + width, y + 1, 3, 6, '#57351e');
+        pxRect(c, x + width + 1, y + 1, 1, 6, '#bd8451');
+        pxRect(c, x, y, width, 4, treads[i]);
+        pxRect(c, x, y, width, 1, '#f5d092');
+        pxRect(c, x + 3, y + 2, width - 6, 1, '#e8b875');
+        pxRect(c, x, y + 4, width, 2, '#75451f');
+        pxRect(c, x, y + 6, width, 1, '#432817');
+      }
+      return stair;
+    };
+    tileCache[T.STAIR_UP] = makeStair(true);
+    tileCache[T.STAIR_DOWN] = makeStair(false);
+
+    // Blue Double Door (파란 양개문 — to Annex)
+    tileCache[T.DOOR_BLUE] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#dbeafe');
+      pxRect(c, 1, 1, 10, 22, '#0284c7');
+      pxRect(c, 13, 1, 10, 22, '#0284c7');
+      pxRect(c, 2, 2, 8, 20, '#0ea5e9');
+      pxRect(c, 14, 2, 8, 20, '#0ea5e9');
+      // Metal frame & handles
+      pxRect(c, 0, 0, 24, 1, '#1f2937');
+      pxRect(c, 0, 23, 24, 1, '#475569');
+      pxRect(c, 11, 0, 2, 24, '#1e3a5f');
+      pxRect(c, 9, 11, 2, 2, '#f8fafc');
+      pxRect(c, 13, 11, 2, 2, '#f8fafc');
+      // Small shine
+      pxRect(c, 3, 4, 2, 10, '#38bdf8');
+      pxRect(c, 15, 4, 2, 10, '#38bdf8');
+    });
+
+    // Glass Double Door (Playground / Central Entrance)
+    tileCache[T.DOOR_GLASS] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#e2e8f0');
+      pxRect(c, 1, 1, 10, 22, '#93c5fd');
+      pxRect(c, 13, 1, 10, 22, '#93c5fd');
+      pxRect(c, 2, 2, 8, 20, '#dbeafe');
+      pxRect(c, 14, 2, 8, 20, '#dbeafe');
+      pxRect(c, 3, 4, 3, 8, '#f0f9ff');
+      pxRect(c, 15, 4, 3, 8, '#f0f9ff');
+      pxRect(c, 0, 0, 24, 2, '#475569');
+      pxRect(c, 11, 0, 2, 24, '#64748b');
+      pxRect(c, 9, 11, 1, 3, '#334155');
+      pxRect(c, 14, 11, 1, 3, '#334155');
+    });
+
+    const wallTile = makeTileCanvas(c => pxRect(c, 0, 0, 24, 24, WALL_COLOR));
+    tileCache[T.WALL] = wallTile;
+    tileCache[T.WALL_WIN] = wallTile;
+    tileCache[T.WALL_BLUE] = wallTile;
+    tileCache[T.WALL_GLASS] = wallTile;
+    tileCache[T.WALL_BRICK] = wallTile;
+    tileCache[T.WALL_DARK] = wallTile;
+
+    // Playground Outdoor Tiles (bright Vibe-App-Gallery aesthetic!)
+    const makeGrass = (base, speck) => makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, base);
+      pxRect(c, 4, 5, 2, 1, speck);
+      pxRect(c, 16, 3, 1, 2, speck);
+      pxRect(c, 11, 15, 2, 1, speck);
+      pxRect(c, 19, 18, 2, 1, speck);
+      pxRect(c, 3, 20, 1, 2, speck);
+    });
+    tileCache[T.GRASS] = makeGrass('#84d96c', '#6ec656');
+    tileCache[T.GRASS_ALT] = makeGrass('#77cd60', '#96e47e');
+
+    tileCache[T.TRACK] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#eab98a');
+      pxRect(c, 3, 4, 2, 1, '#dc9e69');
+      pxRect(c, 14, 9, 2, 1, '#f4cba3');
+      pxRect(c, 7, 18, 2, 1, '#dc9e69');
+      pxRect(c, 19, 16, 1, 1, '#c98852');
+    });
+
+    tileCache[T.COURT] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#6eb5e5');
+      pxRect(c, 0, 0, 24, 1, '#5ca3d4');
+      pxRect(c, 0, 0, 1, 24, '#5ca3d4');
+    });
+
+    tileCache[T.LINE] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#f8fafc');
+    });
+
+    tileCache[T.HEDGE] = makeTileCanvas(c => {
+      pxRect(c, 0, 0, 24, 24, '#2d7a47');
+      pxRect(c, 1, 2, 22, 17, '#3ea35d');
+      pxRect(c, 3, 3, 8, 6, '#56c274');
+      pxRect(c, 13, 4, 7, 5, '#56c274');
+      pxRect(c, 5, 11, 6, 4, '#4ab368');
+      pxRect(c, 14, 11, 5, 4, '#4ab368');
+      pxRect(c, 0, 19, 24, 5, '#1f5a33');
+    });
+  }
+
+  // =========================================================================
+  // 4. FURNITURE / PROP PIXEL ART RENDERER
+  // =========================================================================
+  function drawProp(ctx, p, sx, sy, tick) {
+    const x = sx, y = sy;
+    const drawShadow = (ox, oy, ow, oh) => {
+      ctx.fillStyle = 'rgba(20, 26, 36, 0.16)';
+      ctx.fillRect(x + ox, y + oy, ow, oh);
+    };
+
+    switch (p.kind) {
+      case 'desk': // Student wooden desk + chair
+        drawShadow(6, 34, 36, 8);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+6, y+8, 36, 22);
+        ctx.fillStyle = '#e5a968'; ctx.fillRect(x+8, y+10, 32, 14);
+        ctx.fillStyle = '#c88743'; ctx.fillRect(x+8, y+24, 32, 4);
+        // Chair behind/under
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+14, y+30, 20, 12);
+        ctx.fillStyle = '#7ea8d8'; ctx.fillRect(x+16, y+32, 16, 8);
+        // Cute notebook
+        if ((p.x + p.y) % 2 === 0) {
+          ctx.fillStyle = '#fff'; ctx.fillRect(x+14, y+12, 10, 8);
+          ctx.fillStyle = '#60a5fa'; ctx.fillRect(x+15, y+13, 3, 6);
+        }
+        break;
+
+      case 'office_desk': // Office desk with PC monitor
+        drawShadow(4, 36, 40, 8);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+4, y+8, 40, 28);
+        ctx.fillStyle = '#d4b48c'; ctx.fillRect(x+6, y+10, 36, 20);
+        ctx.fillStyle = '#b49269'; ctx.fillRect(x+6, y+30, 36, 4);
+        // Monitor
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+16, y+2, 16, 12);
+        ctx.fillStyle = '#93c5fd'; ctx.fillRect(x+18, y+4, 12, 8);
+        ctx.fillStyle = '#334155'; ctx.fillRect(x+22, y+14, 4, 3);
+        break;
+
+      case 'conf_table': // Wide conference / study table
+        drawShadow(4, 36, 40, 8);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+2, y+6, 44, 34);
+        ctx.fillStyle = '#c4905c'; ctx.fillRect(x+4, y+8, 40, 26);
+        ctx.fillStyle = '#a4703f'; ctx.fillRect(x+4, y+34, 40, 4);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x+16, y+16, 16, 10);
+        break;
+
+      case 'chalkboard': // Green chalkboard (on North wall edge)
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+2, y+4, 44, 28);
+        ctx.fillStyle = '#b47c44'; ctx.fillRect(x+4, y+6, 40, 24);
+        ctx.fillStyle = '#2d6a4f'; ctx.fillRect(x+6, y+8, 36, 19);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x+10, y+12, 14, 2);
+        ctx.fillRect(x+10, y+17, 22, 2);
+        ctx.fillRect(x+28, y+12, 8, 2);
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(x+14, y+25, 6, 2);
+        break;
+
+      case 'podium':
+        drawShadow(10, 36, 28, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+10, y+10, 28, 26);
+        ctx.fillStyle = '#a96f3b'; ctx.fillRect(x+12, y+12, 24, 16);
+        ctx.fillStyle = '#875529'; ctx.fillRect(x+12, y+28, 24, 6);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x+18, y+14, 12, 8);
+        break;
+
+      case 'bookshelf':
+        drawShadow(4, 38, 40, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+4, y+2, 40, 38);
+        ctx.fillStyle = '#925e32'; ctx.fillRect(x+6, y+4, 36, 34);
+        const rows = [8, 18, 28];
+        const bcols = ['#ef4444','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899'];
+        rows.forEach((ry, ri) => {
+          ctx.fillStyle = '#5c381a'; ctx.fillRect(x+8, y+ry, 32, 7);
+          for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = bcols[(i + ri * 2) % bcols.length];
+            ctx.fillRect(x + 9 + i * 5, y + ry + 1, 4, 6);
+          }
+        });
+        break;
+
+      case 'printer':
+        drawShadow(6, 36, 36, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+6, y+10, 36, 28);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x+8, y+12, 32, 22);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x+8, y+24, 32, 10);
+        ctx.fillStyle = '#334155'; ctx.fillRect(x+12, y+16, 16, 5);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(x+32, y+17, 4, 4);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x+14, y+27, 14, 5);
+        break;
+
+      case 'bed': // Health room bed
+        drawShadow(4, 36, 40, 8);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+4, y+6, 40, 34);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x+6, y+8, 36, 28);
+        ctx.fillStyle = '#99f6e4'; ctx.fillRect(x+6, y+20, 36, 16);
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(x+10, y+10, 28, 8);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(x+22, y+24, 4, 8);
+        ctx.fillRect(x+20, y+26, 8, 4);
+        break;
+
+      case 'med_cab':
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+6, y+4, 36, 36);
+        ctx.fillStyle = '#f0fdfa'; ctx.fillRect(x+8, y+6, 32, 32);
+        ctx.fillStyle = '#5eead4'; ctx.fillRect(x+10, y+8, 28, 12);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(x+22, y+24, 4, 10);
+        ctx.fillRect(x+19, y+27, 10, 4);
+        break;
+
+      case 'sofa':
+        drawShadow(4, 36, 40, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+4, y+14, 40, 24);
+        ctx.fillStyle = '#fb7185'; ctx.fillRect(x+6, y+16, 36, 18);
+        ctx.fillStyle = '#f43f5e'; ctx.fillRect(x+6, y+16, 36, 7);
+        ctx.fillStyle = '#fda4af'; ctx.fillRect(x+10, y+24, 12, 8);
+        ctx.fillRect(x+26, y+24, 12, 8);
+        break;
+
+      case 'lab_table':
+        drawShadow(2, 36, 44, 8);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+2, y+8, 44, 28);
+        ctx.fillStyle = '#334155'; ctx.fillRect(x+4, y+10, 40, 20);
+        ctx.fillStyle = '#475569'; ctx.fillRect(x+4, y+30, 40, 4);
+        // Cute flasks!
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(x+10, y+13, 6, 8);
+        ctx.fillStyle = '#4ade80'; ctx.fillRect(x+22, y+12, 6, 9);
+        ctx.fillStyle = '#fb7185'; ctx.fillRect(x+32, y+14, 5, 7);
+        break;
+
+      case 'easel':
+        drawShadow(10, 38, 28, 6);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x+14, y+10, 4, 30);
+        ctx.fillRect(x+30, y+10, 4, 30);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+10, y+6, 28, 22);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x+12, y+8, 24, 18);
+        ctx.fillStyle = '#93c5fd'; ctx.fillRect(x+14, y+10, 20, 8);
+        ctx.fillStyle = '#86efac'; ctx.fillRect(x+14, y+18, 20, 6);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(x+26, y+11, 5, 5);
+        break;
+
+      case 'piano':
+        drawShadow(2, 38, 44, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+2, y+4, 44, 36);
+        ctx.fillStyle = '#334155'; ctx.fillRect(x+4, y+6, 40, 20);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x+6, y+28, 36, 10);
+        for (let k = 8; k < 40; k += 6) {
+          ctx.fillStyle = '#1f2937'; ctx.fillRect(x+k, y+28, 3, 6);
+        }
+        break;
+
+      case 'treadmill':
+        drawShadow(4, 38, 40, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+6, y+6, 36, 34);
+        ctx.fillStyle = '#475569'; ctx.fillRect(x+8, y+8, 32, 28);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(x+12, y+18, 24, 16);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(x+16, y+10, 16, 6);
+        break;
+
+      case 'snack_rack': // Canteen snack shelves
+        drawShadow(4, 38, 40, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+4, y+4, 40, 36);
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(x+6, y+6, 36, 32);
+        const snCols = ['#f87171','#fb923c','#facc15','#60a5fa','#a78bfa'];
+        for (let r = 0; r < 3; r++) {
+          ctx.fillStyle = '#92400e'; ctx.fillRect(x+6, y+14+r*10, 36, 2);
+          for (let i = 0; i < 4; i++) {
+            ctx.fillStyle = snCols[(i + r) % snCols.length];
+            ctx.fillRect(x+9+i*8, y+8+r*10, 6, 6);
+          }
+        }
+        break;
+
+      case 'fridge': // Canteen drink cooler
+        drawShadow(4, 38, 40, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+6, y+2, 36, 38);
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(x+8, y+4, 32, 34);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(x+10, y+6, 28, 12);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(x+12, y+8, 5, 8);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(x+20, y+8, 5, 8);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(x+28, y+8, 5, 8);
+        ctx.fillStyle = '#60a5fa'; ctx.fillRect(x+12, y+22, 5, 8);
+        ctx.fillStyle = '#fb923c'; ctx.fillRect(x+20, y+22, 5, 8);
+        ctx.fillStyle = '#f472b6'; ctx.fillRect(x+28, y+22, 5, 8);
+        break;
+
+      case 'vending':
+        drawShadow(6, 38, 36, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+6, y+2, 36, 38);
+        ctx.fillStyle = '#f43f5e'; ctx.fillRect(x+8, y+4, 32, 34);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(x+11, y+7, 26, 16);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(x+13, y+10, 4, 5);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(x+20, y+10, 4, 5);
+        ctx.fillStyle = '#4ade80'; ctx.fillRect(x+27, y+10, 4, 5);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(x+12, y+28, 24, 7);
+        break;
+
+      case 'cashier':
+        drawShadow(4, 36, 40, 8);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+2, y+10, 44, 28);
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(x+4, y+12, 40, 14);
+        ctx.fillStyle = '#f59e0b'; ctx.fillRect(x+4, y+26, 40, 10);
+        ctx.fillStyle = '#334155'; ctx.fillRect(x+16, y+6, 16, 10);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(x+19, y+8, 10, 4);
+        break;
+
+      case 'plant':
+        drawShadow(12, 36, 24, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+14, y+24, 20, 16);
+        ctx.fillStyle = '#c2714f'; ctx.fillRect(x+16, y+26, 16, 12);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+10, y+8, 28, 20);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(x+12, y+10, 24, 16);
+        ctx.fillStyle = '#86efac'; ctx.fillRect(x+16, y+12, 10, 8);
+        break;
+
+      case 'xmas_tree': { // Cute Christmas tree nod to 516.mp4!
+        drawShadow(8, 38, 32, 6);
+        ctx.fillStyle = '#7c4a21'; ctx.fillRect(x+20, y+32, 8, 10);
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(x+8, y+24, 32, 10);
+        ctx.fillRect(x+12, y+15, 24, 10);
+        ctx.fillRect(x+16, y+8, 16, 8);
+        const blink = Math.floor(tick / 18) % 2;
+        ctx.fillStyle = blink ? '#facc15' : '#fef08a'; ctx.fillRect(x+21, y+3, 6, 6);
+        ctx.fillStyle = blink ? '#ef4444' : '#38bdf8'; ctx.fillRect(x+14, y+27, 4, 4);
+        ctx.fillStyle = blink ? '#38bdf8' : '#f472b6'; ctx.fillRect(x+28, y+25, 4, 4);
+        ctx.fillStyle = blink ? '#facc15' : '#ef4444'; ctx.fillRect(x+20, y+17, 4, 4);
+        break;
+      }
+
+      case 'locker':
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+2, y+4, 44, 36);
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = '#93c5fd'; ctx.fillRect(x+4+i*14, y+6, 12, 32);
+          ctx.fillStyle = '#3b82f6'; ctx.fillRect(x+6+i*14, y+10, 8, 3);
+          ctx.fillStyle = '#1e3a8a'; ctx.fillRect(x+13+i*14, y+20, 2, 4);
+        }
+        break;
+
+      case 'box':
+        drawShadow(8, 36, 32, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+8, y+14, 32, 24);
+        ctx.fillStyle = '#d4a373'; ctx.fillRect(x+10, y+16, 28, 20);
+        ctx.fillStyle = '#e9c496'; ctx.fillRect(x+10, y+16, 28, 6);
+        ctx.fillStyle = '#a47148'; ctx.fillRect(x+22, y+16, 4, 20);
+        break;
+
+      case 'trophy':
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+6, y+4, 36, 36);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(x+8, y+6, 32, 32);
+        ctx.fillStyle = '#78350f'; ctx.fillRect(x+8, y+22, 32, 3);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x+12, y+10, 8, 10);
+        ctx.fillRect(x+28, y+12, 8, 8);
+        ctx.fillRect(x+19, y+26, 10, 9);
+        break;
+
+      case 'board': // Bulletin board
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+2, y+4, 44, 28);
+        ctx.fillStyle = '#b07d4f'; ctx.fillRect(x+4, y+6, 40, 24);
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(x+8, y+10, 10, 14);
+        ctx.fillStyle = '#dbeafe'; ctx.fillRect(x+21, y+11, 10, 12);
+        ctx.fillStyle = '#fce7f3'; ctx.fillRect(x+33, y+9, 8, 15);
+        break;
+
+      case 'toilet':
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+10, y+8, 28, 30);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x+12, y+10, 24, 10);
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(x+14, y+20, 20, 16);
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(x+17, y+23, 14, 10);
+        break;
+
+      case 'sink':
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+6, y+8, 36, 24);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x+8, y+10, 32, 20);
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(x+14, y+14, 20, 12);
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(x+22, y+9, 4, 7);
+        break;
+
+      case 'water': // Water purifier
+        drawShadow(12, 38, 24, 6);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+12, y+4, 24, 36);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x+14, y+6, 20, 32);
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(x+16, y+8, 16, 10);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(x+18, y+21, 4, 4);
+        ctx.fillStyle = '#3b82f6'; ctx.fillRect(x+26, y+21, 4, 4);
+        break;
+
+      case 'cherry_tree': // Vibe-app-gallery cherry blossom tree!
+        drawShadow(4, 38, 40, 10);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+18, y+26, 12, 18);
+        ctx.fillStyle = '#7c5333'; ctx.fillRect(x+20, y+28, 8, 14);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+0, y-14, 48, 42);
+        ctx.fillStyle = '#f9a8d4'; ctx.fillRect(x+2, y-12, 44, 38);
+        ctx.fillStyle = '#fbcfe8'; ctx.fillRect(x+6, y-10, 30, 24);
+        ctx.fillStyle = '#f472b6'; ctx.fillRect(x+8, y+16, 32, 8);
+        ctx.fillStyle = '#fff0f7'; ctx.fillRect(x+12, y-6, 10, 8);
+        ctx.fillRect(x+28, y+0, 8, 6);
+        break;
+
+      case 'tree':
+        drawShadow(4, 38, 40, 10);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+18, y+26, 12, 18);
+        ctx.fillStyle = '#7c5333'; ctx.fillRect(x+20, y+28, 8, 14);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+0, y-14, 48, 42);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(x+2, y-12, 44, 38);
+        ctx.fillStyle = '#4ade80'; ctx.fillRect(x+6, y-10, 30, 24);
+        ctx.fillStyle = '#16a34a'; ctx.fillRect(x+8, y+16, 32, 8);
+        ctx.fillStyle = '#86efac'; ctx.fillRect(x+12, y-6, 10, 8);
+        break;
+
+      case 'bench':
+        drawShadow(4, 34, 40, 8);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+4, y+16, 40, 20);
+        ctx.fillStyle = '#b47c44'; ctx.fillRect(x+6, y+18, 36, 10);
+        ctx.fillStyle = '#8c5828'; ctx.fillRect(x+6, y+28, 36, 6);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x+8, y+30, 4, 8);
+        ctx.fillRect(x+36, y+30, 4, 8);
+        break;
+
+      case 'goal_l':
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x+8, y+4, 6, 40);
+        ctx.fillRect(x+8, y+4, 24, 5);
+        ctx.fillRect(x+8, y+39, 24, 5);
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 1;
+        for (let i = 10; i < 38; i += 6) {
+          ctx.beginPath(); ctx.moveTo(x+14, y+i); ctx.lineTo(x+32, y+i); ctx.stroke();
+        }
+        break;
+
+      case 'goal_r':
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x+34, y+4, 6, 40);
+        ctx.fillRect(x+16, y+4, 24, 5);
+        ctx.fillRect(x+16, y+39, 24, 5);
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 1;
+        for (let i = 10; i < 38; i += 6) {
+          ctx.beginPath(); ctx.moveTo(x+16, y+i); ctx.lineTo(x+34, y+i); ctx.stroke();
+        }
+        break;
+
+      case 'hoop':
+        drawShadow(14, 38, 20, 6);
+        ctx.fillStyle = '#475569'; ctx.fillRect(x+21, y+10, 6, 30);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+8, y+0, 32, 18);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x+10, y+2, 28, 14);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(x+18, y+8, 12, 8);
+        ctx.fillStyle = '#f97316'; ctx.fillRect(x+19, y+16, 10, 4);
+        break;
+
+      case 'flag':
+        drawShadow(16, 38, 16, 6);
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(x+22, y-22, 4, 64);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+26, y-22, 22, 15);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x+27, y-21, 20, 13);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(x+34, y-18, 6, 4);
+        ctx.fillStyle = '#2563eb'; ctx.fillRect(x+34, y-14, 6, 3);
+        break;
+
+      case 'soccer_ball':
+        drawShadow(16, 30, 16, 5);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+17, y+19, 14, 14);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x+19, y+21, 10, 10);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x+22, y+24, 4, 4);
+        break;
+    }
+  }
+
+  // =========================================================================
+  // 5. MAP BUILDER HELPERS
+  // =========================================================================
+  function createEmptyMap(id, name, shortName, badge, sub, w, h, bgType = 'indoor') {
+    const tiles = Array.from({ length: h }, () => Array(w).fill(T.VOID));
+    return {
+      id, name, shortName, badge, sub, w, h, bgType,
+      tiles,
+      rooms: [],
+      stairs: [],
+      stairUnderlays: {},
+      signs: [],
+      props: [],
+      portals: [],
+      npcs: [],
+      zones: [] // {x, y, w, h, label} for live room location indicator
+    };
+  }
+
+  function fillRect(m, x, y, w, h, tile) {
+    for (let j = y; j < y + h; j++) {
+      if (j < 0 || j >= m.h) continue;
+      for (let i = x; i < x + w; i++) {
+        if (i < 0 || i >= m.w) continue;
+        m.tiles[j][i] = tile;
+      }
+    }
+  }
+
+  function makeBoxRoom(m, opts) {
+    const {
+      x, y, w, h, floor = T.CLASS, wall = T.WALL,
+      label = '', subLabel = '',
+      doorSide = 'south', doorX = null, doorW = 2,
+      noSign = false, zoneLabel = null
+    } = opts;
+
+    // Outer walls
+    fillRect(m, x, y, w, h, floor);
+    for (let i = x; i < x + w; i++) {
+      m.tiles[y][i] = (wall === T.WALL && (i - x) % 3 === 1 && i !== x && i !== x + w - 1) ? T.WALL_WIN : wall;
+      m.tiles[y + h - 1][i] = wall;
+    }
+    for (let j = y; j < y + h; j++) {
+      m.tiles[j][x] = wall;
+      m.tiles[j][x + w - 1] = wall;
+    }
+
+    // Open walk-through doorway
+    if (doorSide === 'south') {
+      const dx = doorX !== null ? doorX : x + Math.floor((w - doorW) / 2);
+      for (let i = dx; i < dx + doorW; i++) m.tiles[y + h - 1][i] = floor;
+      if (!noSign && label) {
+        m.signs.push({ x: dx + doorW / 2, y: y + h - 1.15, text: label, sub: subLabel });
+      }
+    } else if (doorSide === 'north') {
+      const dx = doorX !== null ? doorX : x + Math.floor((w - doorW) / 2);
+      for (let i = dx; i < dx + doorW; i++) m.tiles[y][i] = floor;
+      if (!noSign && label) {
+        m.signs.push({ x: dx + doorW / 2, y: y + 0.15, text: label, sub: subLabel });
+      }
+    }
+
+    const rObj = { x, y, w, h, floor, label: zoneLabel || label, subLabel };
+    m.rooms.push(rObj);
+    if (zoneLabel || label) {
+      m.zones.push({ x: x + 1, y: y + 1, w: w - 2, h: h - 2, label: zoneLabel || label });
+    }
+    return rObj;
+  }
+
+  function addProp(m, x, y, kind, solid = true, inspect = null) {
+    m.props.push({ x, y, kind, solid, inspect });
+  }
+
+  function furnishClassroom(m, r, extraText) {
+    // Classic Korean classroom interior
+    const innerX = r.x + 1, innerW = r.w - 2;
+    if (innerW >= 4) {
+      addProp(m, r.x + Math.floor(r.w / 2), r.y + 1, 'chalkboard', true,
+        `${r.label} 칠판이에요. ${extraText || '오늘의 학습 목표가 깔끔하게 적혀 있어요!'}`);
+      addProp(m, r.x + Math.floor(r.w / 2), r.y + 2, 'podium', true);
+    }
+    // Student desks
+    for (let dy = r.y + 4; dy <= r.y + r.h - 3; dy += 2) {
+      for (let dx = innerX; dx <= r.x + r.w - 2; dx += 2) {
+        if (dx === r.x + Math.floor(r.w / 2) && dy === r.y + r.h - 3) continue; // Keep door entry open!
+        addProp(m, dx, dy, 'desk', true);
+      }
+    }
+    if (innerW >= 5) {
+      addProp(m, r.x + 1, r.y + 1, 'locker', true, `${r.label} 사물함이에요. 교과서와 실내화가 들어 있어요.`);
+    }
+  }
+
+  function furnishLab(m, r, desc) {
+    addProp(m, r.x + Math.floor(r.w / 2), r.y + 1, 'chalkboard', true, desc || `${r.label} 칠판입니다.`);
+    for (let dy = r.y + 4; dy <= r.y + r.h - 4; dy += 2) {
+      if (r.w >= 6) {
+        addProp(m, r.x + 1, dy, 'lab_table', true, desc);
+        addProp(m, r.x + r.w - 3, dy, 'lab_table', true, desc);
+      } else {
+        addProp(m, r.x + 2, dy, 'lab_table', true, desc);
+      }
+    }
+  }
+
+  function furnishRestroom(m, r) {
+    addProp(m, r.x + 1, r.y + 1, 'sink', true, '손 씻는 세면대예요. 깨끗해요!');
+    if (r.w >= 5) addProp(m, r.x + 3, r.y + 1, 'toilet', true);
+    if (r.w >= 6) addProp(m, r.x + r.w - 2, r.y + 3, 'toilet', true);
+  }
+
+  // Build standard Main Building Frame (width 96, corridor y=13..16 WOOD!)
+  function createMainFloorBase(id, floorNum, name, sub, h = 22) {
+    const w = 96;
+    const m = createEmptyMap(id, name, `본관 ${floorNum}층`, `${floorNum}F`, sub, w, h, 'indoor');
+
+    // Outer corridor walls + wooden plank corridor ("나무 마루")
+    fillRect(m, 1, 12, w - 2, 6, T.WALL);
+    fillRect(m, 2, 13, w - 4, 4, T.WOOD); // 4-tile wide warm wooden floor!
+    // Sunny south windows along corridor
+    for (let i = 4; i < w - 4; i += 4) {
+      if (i < 44 || i > 53) {
+        if (i > 12 && i < 80) m.tiles[17][i] = T.WALL_WIN;
+      }
+    }
+    m.zones.push({ x: 2, y: 13, w: w - 4, h: 4, label: '나무 마루 복도' });
+
+    // Subtle corridor plants & water purifiers along South window wall (never block North doors!)
+    addProp(m, 15, 16, 'plant', true);
+    addProp(m, 39, 16, 'water', true, '시원한 정수기예요! 물 한 잔 마실까요?');
+    addProp(m, 58, 16, 'water', true, '정수기에서 차가운 물이 나와요.');
+    addProp(m, 72, 16, 'plant', true);
+    addProp(m, 26, 16, 'bench', true, '잠시 쉬어가는 복도 벤치예요.');
+    addProp(m, 66, 16, 'bench', true, '쉬는 시간에 친구와 수다 떨기 좋은 벤치예요.');
+
+    // Central Stair Bay & Elevator Bay (x=44..53, y=3..12)
+    fillRect(m, 44, 3, 10, 10, T.WALL_BLUE);
+    fillRect(m, 45, 4, 8, 9, T.GRANITE);
+    // Open to corridor
+    fillRect(m, 45, 12, 8, 1, T.GRANITE);
+    // Elevator wall & doors
+    fillRect(m, 50, 4, 3, 4, T.WALL_DARK);
+    m.tiles[7][51] = T.EV_TILE;
+    m.tiles[7][52] = T.EV_TILE;
+    m.signs.push({ x: 51.5, y: 6.2, text: 'E/V', sub: '1~5층' });
+    m.portals.push({
+      x: 51, y: 8, w: 2, h: 1, type: 'ev',
+      label: '엘리베이터 이용 (1~5층)', color: '#a78bfa'
+    });
+    m.zones.push({ x: 45, y: 4, w: 8, h: 9, label: '중앙 계단 · E/V' });
+
+    // West Stair Landing (x=2..12, y=17..20) — keeps full y=13..16 wood corridor clear!
+    fillRect(m, 2, 17, 11, 4, T.WALL_BLUE);
+    fillRect(m, 3, 17, 9, 3, T.GRANITE);
+    fillRect(m, 4, 16, 6, 2, T.GRANITE); // Wide seamless opening into wood corridor!
+    fillRect(m, 4, 16, 6, 1, T.WOOD);
+    m.zones.push({ x: 3, y: 17, w: 9, h: 3, label: '서편 계단 (옆 건물 길)' });
+
+    // East Stair Landing (x=83..93, y=17..20)
+    fillRect(m, 83, 17, 11, 4, T.WALL_BLUE);
+    fillRect(m, 84, 17, 9, 3, T.GRANITE);
+    fillRect(m, 85, 16, 6, 2, T.GRANITE);
+    fillRect(m, 85, 16, 6, 1, T.WOOD);
+    m.zones.push({ x: 84, y: 17, w: 9, h: 3, label: '동편 계단' });
+
+    return m;
+  }
+
+  // Add standard annex blue double doors at west edge of corridor (main 1F~4F)
+  function addAnnexDoor(m, floorNum, targetMap, targetX, targetY, isDragonGate = false) {
+    m.tiles[14][1] = T.DOOR_BLUE;
+    m.tiles[15][1] = T.DOOR_BLUE;
+    m.tiles[14][2] = T.TACTILE;
+    m.tiles[15][2] = T.TACTILE;
+    const signTxt = isDragonGate ? '登龍門 · 옆 건물' : `옆 건물(별관 ${floorNum}층)`;
+    m.signs.push({ x: 2.3, y: 13.0, text: signTxt, sub: '파란 양개문', special: isDragonGate });
+    m.portals.push({
+      x: 2, y: 14, w: 1, h: 2,
+      type: 'door_blue',
+      targetMap, targetX, targetY, targetDir: 'left',
+      label: isDragonGate ? '登龍門 건너 별관 4층 이동' : `옆 건물(별관 ${floorNum}층) 이동`,
+      color: '#38bdf8'
+    });
+  }
+
+  function addStair(m, x, y, isUp, targetMap, targetX, targetY, targetDir, label) {
+    const area = {
+      x: x - STAIR_TILES / 2,
+      y: y - STAIR_TILES / 2,
+      w: STAIR_TILES,
+      h: STAIR_TILES
+    };
+    m.stairUnderlays[y * m.w + x] = m.tiles[y][x];
+    m.tiles[y][x] = isUp ? T.STAIR_UP : T.STAIR_DOWN;
+    m.stairs.push({ x: area.x, y: area.y, isUp });
+    m.portals.push({
+      x: area.x,
+      y: area.y,
+      w: area.w,
+      h: area.h,
+      type: isUp ? 'stair_up' : 'stair_down',
+      targetMap, targetX, targetY, targetDir,
+      label, color: '#f59e0b'
+    });
+  }
+
+  // =========================================================================
+  // 6. BUILD ALL 12 INDEPENDENT MAPS (EXACT YANGJEONG LAYOUT + USER OVERRIDES)
+  // =========================================================================
+  const MAPS = {};
+
+  function buildAllMaps() {
+    // -----------------------------------------------------------------------
+    // [B1] 지하 1층 (main_b1) — 구 다용도실 → 매점!
+    // -----------------------------------------------------------------------
+    const b1 = createEmptyMap(
+      'main_b1', '본관 지하 1층', '지하 1층', 'B1',
+      '매점 · 창고 · 학생휴게실 (동편 계단 연결)', 36, 20, 'indoor'
+    );
+    fillRect(b1, 3, 10, 30, 6, T.WALL_BRICK);
+    fillRect(b1, 4, 11, 28, 4, T.WOOD);
+    b1.zones.push({ x: 4, y: 11, w: 28, h: 4, label: '지하 복도' });
+
+    const rStore1 = makeBoxRoom(b1, { x: 4, y: 3, w: 7, h: 8, floor: T.GRANITE, label: '창고' });
+    addProp(b1, 5, 4, 'box', true, '학교 행사 물품과 상자들이 쌓여 있는 창고예요.');
+    addProp(b1, 8, 4, 'box', true);
+    addProp(b1, 6, 7, 'box', true);
+
+    const rCanteen = makeBoxRoom(b1, { x: 11, y: 3, w: 11, h: 8, floor: T.STORE, label: '매점', subLabel: '간식 · 음료' });
+    addProp(b1, 12, 4, 'snack_rack', true, '맛있는 과자와 빵이 가득! 초코빵, 피자빵이 인기예요!');
+    addProp(b1, 14, 4, 'snack_rack', true, '라면과 컵떡볶이도 진열돼 있어요!');
+    addProp(b1, 17, 4, 'fridge', true, '시원한 이온음료와 우유가 가득한 냉장고예요.');
+    addProp(b1, 19, 4, 'fridge', true);
+    addProp(b1, 16, 7, 'cashier', true, '매점 계산대예요. 쉬는 시간마다 줄이 길어요!');
+    addProp(b1, 13, 7, 'vending', true, '음료수 자판기예요!');
+    b1.npcs.push({
+      x: 16, y: 6, dir: 'down', name: '매점 어머님', shirt: '#f472b6', hair: '#4a3525',
+      lines: [
+        '어서 와요~! 원래 다용도실이던 자리가 이제는 우리 학교 매점이 됐어요!',
+        '쉬는 시간 끝나기 전에 얼른 맛있는 간식 골라 가요~!'
+      ]
+    });
+
+    const rLounge = makeBoxRoom(b1, { x: 22, y: 3, w: 8, h: 8, floor: T.CLASS, label: '학생휴게실' });
+    addProp(b1, 23, 4, 'sofa', true, '폭신한 휴게실 소파예요!');
+    addProp(b1, 26, 4, 'sofa', true);
+    addProp(b1, 24, 7, 'conf_table', true, '친구들과 간식을 먹는 휴게 테이블이에요.');
+    addProp(b1, 28, 4, 'vending', true);
+
+    // East Stair UP to 1F
+    fillRect(b1, 28, 12, 4, 4, T.GRANITE);
+    addStair(b1, 30, 12, true, 'main_1', 91, 24, 'left', '↑ 본관 1층 동편 올라가기');
+    b1.signs.push({ x: 30.5, y: 11.1, text: '↑ 1층', sub: '동편 계단' });
+    b1.npcs.push({
+      x: 24, y: 13, dir: 'up', name: '매점 단골 친구', shirt: '#60a5fa', hair: '#1f2937',
+      lines: ['지하 매점은 동편 계단으로 내려오면 바로 나와!', '피자빵 사 먹고 다시 1층 올라가자!']
+    });
+    MAPS.main_b1 = b1;
+
+    // -----------------------------------------------------------------------
+    // [1F] 본관 1층 (main_1) — 행정실과 숙직실을 별도 공간으로 표시
+    // -----------------------------------------------------------------------
+    const f1 = createMainFloorBase(
+      'main_1', 1, '본관 1층',
+      '체력단련실 · 화장실(남·여) · 중앙현관 · 행정실 · 숙직실 · 보건실 · 교장실 · 1-1~1-2반 · 교과학습실 1', 29
+    );
+
+    // Central Entrance Lobby protrusion (south of corridor)
+    fillRect(f1, 43, 17, 12, 6, T.WALL_BLUE);
+    fillRect(f1, 44, 17, 10, 5, T.GRANITE);
+    fillRect(f1, 47, 16, 4, 2, T.GRANITE); // open to wood corridor
+    fillRect(f1, 47, 19, 4, 2, T.RUG);
+    f1.tiles[22][48] = T.DOOR_GLASS;
+    f1.tiles[22][49] = T.DOOR_GLASS;
+    f1.signs.push({ x: 49, y: 18.0, text: '중앙현관', sub: '시작 위치' });
+    f1.portals.push({
+      x: 48, y: 22, w: 2, h: 1, type: 'school_quiz',
+      label: '정문 학교 구조 퀴즈 시작', color: '#22c55e'
+    });
+    f1.signs.push({ x: 49, y: 21.2, text: '학교 구조 퀴즈', sub: '정문 · 3분 도전' });
+    f1.zones.push({ x: 44, y: 17, w: 10, h: 5, label: '중앙현관' });
+    addProp(f1, 44, 18, 'trophy', true, '학교의 역사와 수상 트로피가 진열되어 있어요!');
+    addProp(f1, 53, 18, 'trophy', true);
+    addProp(f1, 44, 20, 'plant', true);
+    addProp(f1, 53, 20, 'plant', true);
+
+    // West rooms
+    const rGym1 = makeBoxRoom(f1, {
+      x: 2, y: 3, w: 10, h: 5, floor: T.LAB, label: '체력단련실',
+      doorSide: 'none', noSign: true
+    });
+    f1.tiles[5][11] = T.LAB;
+    f1.tiles[6][11] = T.LAB;
+    f1.signs.push({ x: 7, y: 4.2, text: '체력단련실' });
+    addProp(f1, 3, 5, 'treadmill', true, '체력을 기르는 러닝머신이에요.');
+    addProp(f1, 5, 5, 'treadmill', true);
+    addProp(f1, 3, 6, 'box', true);
+
+    const rWC1W = makeBoxRoom(f1, {
+      x: 2, y: 8, w: 10, h: 5, floor: T.RESTROOM, label: '화장실(남·여)',
+      subLabel: '미화휴게실', doorSide: 'none', noSign: true
+    });
+    f1.tiles[10][11] = T.RESTROOM;
+    f1.tiles[11][11] = T.RESTROOM;
+    f1.signs.push({ x: 7, y: 9.2, text: '화장실(남·여)', sub: '미화휴게실' });
+    furnishRestroom(f1, rWC1W);
+    fillRect(f1, 12, 3, 2, 10, T.GRANITE);
+    f1.zones.push({ x: 12, y: 3, w: 2, h: 10, label: '서편 연결 복도' });
+
+    // West South bay extras (시설관리실/폐지창고 sign near west stair)
+    f1.signs.push({ x: 8.5, y: 17.5, text: '시설관리실·폐지창고', sub: '서편' });
+    addProp(f1, 10, 19, 'box', true, '시설관리실 및 폐지창고 구역이에요.');
+
+    // Expanded administration room; health and principal rooms are in the south bay
+    const rHealth = makeBoxRoom(f1, { x: 14, y: 3, w: 8, h: 10, floor: T.MINT, label: '보건실' });
+    addProp(f1, 15, 5, 'bed', true, '몸이 안 좋을 때 잠시 쉬어가는 보건실 침대예요.');
+    addProp(f1, 19, 5, 'bed', true);
+    addProp(f1, 15, 8, 'med_cab', true, '구급약과 소독약이 정리되어 있어요.');
+    addProp(f1, 19, 8, 'office_desk', true);
+    f1.npcs.push({
+      x: 20, y: 9, dir: 'left', name: '보건 선생님', shirt: '#ffffff', hair: '#3b2c20',
+      lines: ['어디 불편한 곳은 없니? 물 많이 마시고 무리하지 마~']
+    });
+
+    const rPrinc = makeBoxRoom(f1, { x: 22, y: 3, w: 7, h: 10, floor: T.OFFICE, label: '교장실' });
+    fillRect(f1, 23, 5, 5, 5, T.RUG);
+    addProp(f1, 24, 5, 'office_desk', true, '교장 선생님 업무 책상이에요.');
+    addProp(f1, 23, 8, 'sofa', true);
+    addProp(f1, 27, 4, 'trophy', true);
+
+    // 넓은 행정실과 별도 숙직실
+    const rAdmin = makeBoxRoom(f1, {
+      x: 29, y: 3, w: 10, h: 10, floor: T.OFFICE, label: '행정실',
+      doorSide: 'none', noSign: true
+    });
+    addProp(f1, 30, 5, 'office_desk', true, '행정실 업무를 보는 책상이에요.');
+    addProp(f1, 33, 5, 'office_desk', true);
+    addProp(f1, 36, 5, 'printer', true, '행정실 인쇄기예요.');
+    addProp(f1, 31, 8, 'conf_table', true, '행정실 회의용 테이블이에요.');
+    f1.npcs.push({
+      x: 34, y: 7, dir: 'down', name: '행정실 주무관님', shirt: '#93c5fd', hair: '#1f2937',
+      lines: [
+        '나는 행정실에서 근무해.',
+        '옆의 숙직실과는 다른 독립된 공간이야.'
+      ]
+    });
+
+    const r11 = makeBoxRoom(f1, {
+      x: 54, y: 3, w: 7, h: 10, floor: T.CLASS, label: '1-1반'
+    });
+    furnishClassroom(f1, r11, '1학년 1반 교실이에요!');
+
+    const rGuard = makeBoxRoom(f1, {
+      x: 38, y: 3, w: 6, h: 6, floor: T.OFFICE, label: '숙직실',
+      doorSide: 'none', noSign: true
+    });
+    for (let y = 5; y <= 6; y++) {
+      f1.tiles[y][43] = T.OFFICE;
+      f1.tiles[y][44] = T.GRANITE;
+    }
+
+    // 행정실 확장부는 복도 위쪽에 두어 기존 복도 폭을 유지
+    fillRect(f1, 39, 9, 5, 4, T.OFFICE);
+    for (let y = 9; y <= 11; y++) {
+      f1.tiles[y][38] = T.OFFICE;
+    }
+    for (let y = 9; y <= 12; y++) f1.tiles[y][43] = T.WALL;
+    for (let x = 39; x <= 43; x++) f1.tiles[12][x] = T.WALL;
+    for (const x of [41, 42]) f1.tiles[12][x] = T.OFFICE;
+    f1.zones.push({ x: 39, y: 9, w: 4, h: 3, label: '행정실' });
+    f1.signs.push({ x: 42, y: 12.2, text: '행정실 입구', sub: '복도 연결' });
+    f1.signs.push({ x: 41, y: 8.7, text: '숙직실', sub: '' });
+    f1.signs.push({ x: 43.5, y: 5.5, text: '숙직실 입구', sub: '중앙 계단 연결' });
+    addProp(f1, 40, 5, 'bed', true, '당직 선생님께서 쉬시는 숙직실이에요.');
+    f1.npcs.push({
+      x: 42, y: 7, dir: 'left', name: '당직 선생님', shirt: '#a7f3d0', hair: '#1f2937',
+      lines: ['이곳은 숙직실이에요.', '행정실과는 구분되는 독립된 공간이에요.']
+    });
+
+    // Central Stair UP -> 2F
+    addStair(f1, 46, 5, true, 'main_2', 46, 7, 'down', '↑ 본관 2층 중앙 계단');
+    addStair(f1, 48, 5, true, 'main_2', 48, 7, 'down', '↑ 본관 2층 중앙 계단');
+    f1.signs.push({ x: 47.5, y: 4.1, text: '↑ 2층', sub: '중앙 계단' });
+
+    // Main North Row East of Center (1-2, 교과학습실 1 [old 1-3!])
+    const r12 = makeBoxRoom(f1, { x: 61, y: 3, w: 7, h: 10, floor: T.CLASS, label: '1-2반' });
+    furnishClassroom(f1, r12, '1학년 2반 교실이에요!');
+    const rSub1 = makeBoxRoom(f1, { x: 68, y: 3, w: 7, h: 10, floor: T.LAB, label: '교과학습실 1' });
+    furnishClassroom(f1, rSub1, '기존 1-3반이 교과학습실 1로 바뀌었어요!');
+    // 오른쪽 벽에 방을 붙이고, 왼쪽의 빈 띠는 연결 복도로 사용
+    fillRect(f1, 75, 3, 4, 10, T.GRANITE);
+    fillRect(f1, 75, 17, 4, 11, T.GRANITE);
+    f1.zones = f1.zones.filter(zone =>
+      !(zone.label === '동편 계단' && zone.x === 84 && zone.y === 17)
+    );
+    f1.zones.push({ x: 75, y: 3, w: 4, h: 25, label: '동편 연결 복도' });
+
+    const rArch = makeBoxRoom(f1, {
+      x: 79, y: 3, w: 17, h: 5, floor: T.STUDY, label: '고교학점제 자료실',
+      subLabel: 'Archive', doorSide: 'none', noSign: true
+    });
+    f1.tiles[4][79] = T.STUDY;
+    f1.tiles[5][79] = T.STUDY;
+    f1.signs.push({ x: 87, y: 5.2, text: '고교학점제 자료실', sub: 'Archive' });
+    addProp(f1, 81, 4, 'bookshelf', true, '진로와 선택과목 자료가 가득한 고교학점제 자료실(Archive)이에요!');
+    addProp(f1, 86, 4, 'bookshelf', true);
+    addProp(f1, 92, 4, 'office_desk', true);
+
+    const rSym1 = makeBoxRoom(f1, {
+      x: 79, y: 8, w: 17, h: 5, floor: T.CLASS, label: '공강실 1',
+      subLabel: '수학교과실', doorSide: 'none', noSign: true
+    });
+    f1.tiles[9][79] = T.CLASS;
+    f1.tiles[10][79] = T.CLASS;
+    f1.signs.push({ x: 87, y: 10.2, text: '공강실 1', sub: '수학교과실' });
+    furnishClassroom(f1, rSym1, '수학교과실 겸 공강실 1이에요!');
+
+    const rDocs = makeBoxRoom(f1, {
+      x: 79, y: 13, w: 17, h: 5, floor: T.OFFICE, label: '문서고',
+      doorSide: 'none', noSign: true
+    });
+    f1.tiles[14][79] = T.OFFICE;
+    f1.tiles[15][79] = T.OFFICE;
+    f1.signs.push({ x: 87, y: 15.2, text: '문서고', sub: '동편' });
+    addProp(f1, 87, 15, 'bookshelf', true, '학교 문서를 보관하는 문서고예요.');
+
+    const rWC1E = makeBoxRoom(f1, {
+      x: 79, y: 18, w: 17, h: 5, floor: T.RESTROOM, label: '화장실',
+      doorSide: 'none', noSign: true
+    });
+    f1.tiles[19][79] = T.RESTROOM;
+    f1.tiles[20][79] = T.RESTROOM;
+    f1.signs.push({ x: 87, y: 20.2, text: '화장실', sub: '동편' });
+    furnishRestroom(f1, rWC1E);
+
+    // Put the east stair landing below the restroom.
+    fillRect(f1, 79, 23, 17, 5, T.WALL_BLUE);
+    fillRect(f1, 80, 24, 15, 3, T.GRANITE);
+    f1.tiles[24][79] = T.GRANITE;
+    f1.tiles[25][79] = T.GRANITE;
+    f1.zones.push({ x: 80, y: 24, w: 15, h: 3, label: '동편 계단' });
+
+    // West Stairs UP -> 2F & Annex 1F Blue Door
+    addStair(f1, 4, 18, true, 'main_2', 4, 17, 'right', '↑ 본관 2층 서편 계단');
+    f1.signs.push({ x: 4.5, y: 17.0, text: '↑ 2층' });
+    addAnnexDoor(f1, 1, 'annex_1', 29, 14, false);
+
+    // East Stairs UP -> 2F & DOWN -> B1 (매점!)
+    addStair(f1, 83, 25, true, 'main_2', 85, 25, 'right', '↑ 본관 2층 동편 계단');
+    addStair(f1, 91, 25, false, 'main_b1', 29, 13, 'left', '↓ 지하 1층(매점) 내려가기');
+    f1.signs.push({ x: 83.5, y: 24.0, text: '↑ 2층' });
+    f1.signs.push({ x: 91.5, y: 24.0, text: '↓ 지하·매점', special: true });
+
+    // Guide NPC at Central Lobby
+    f1.npcs.push({
+      x: 47, y: 18, dir: 'right', name: '안내 선배', shirt: '#38bdf8', hair: '#1f2937',
+      lines: [
+        '양정고등학교 탐험 RPG에 온 걸 환영해!',
+        '오른쪽 동편 계단으로 내려가면 지하 매점, 왼쪽 서편 계단 파란 문으로 건너가면 옆 건물(별관)이야!',
+        '3층과 4층 중앙 계단 사이에는 운동장으로 나가는 문도 있으니까 꼭 가 봐!'
+      ]
+    });
+
+    MAPS.main_1 = f1;
+
+    // -----------------------------------------------------------------------
+    // [2F] 본관 2층 (main_2) — 교무실, 1-3~1-6반 (old 1-4~1-7!)
+    // -----------------------------------------------------------------------
+    const f2 = createMainFloorBase(
+      'main_2', 2, '본관 2층',
+      '사회교과실 · 영어교과실 1 · 남·여 교직원 화장실 · 교무실 · 방송/전산실 · 1-3~1-6반 · 화학/생명과학실',
+      30
+    );
+
+    const rSoc = makeBoxRoom(f2, {
+      x: 14, y: 3, w: 8, h: 5, floor: T.CLASS, label: '사회교과실',
+      doorSide: 'none', noSign: true
+    });
+    furnishClassroom(f2, rSoc, '사회 탐구 수업이 열리는 교과실이에요.');
+    f2.tiles[5][14] = T.CLASS;
+    f2.tiles[6][14] = T.CLASS;
+    f2.signs.push({ x: 18, y: 4.1, text: '사회교과실' });
+
+    const rEng1 = makeBoxRoom(f2, {
+      x: 14, y: 7, w: 8, h: 6, floor: T.CLASS, label: '영어교과실 1',
+      doorSide: 'none', noSign: true
+    });
+    furnishClassroom(f2, rEng1, '영어 교과실 1이에요.');
+    f2.tiles[9][14] = T.CLASS;
+    f2.tiles[10][14] = T.CLASS;
+    f2.signs.push({ x: 18, y: 8.1, text: '영어교과실 1' });
+
+    fillRect(f2, 10, 3, 4, 10, T.GRANITE);
+    f2.zones.push({ x: 10, y: 3, w: 4, h: 10, label: '서편 연결 복도' });
+    fillRect(f2, 2, 3, 8, 5, T.GRANITE);
+    f2.zones.push({ x: 2, y: 3, w: 8, h: 5, label: '서편 복도' });
+
+    const rWC2W = makeBoxRoom(f2, {
+      x: 2, y: 8, w: 8, h: 5, floor: T.RESTROOM, label: '남·여 교직원 화장실',
+      subLabel: '서편', doorSide: 'south', noSign: true
+    });
+    f2.signs.push({ x: 6, y: 9.2, text: '남·여 교직원 화장실', sub: '서편' });
+    furnishRestroom(f2, rWC2W);
+
+    // Huge Faculty Room (교무실) with department desks!
+    const rFac = makeBoxRoom(f2, { x: 22, y: 3, w: 16, h: 10, floor: T.OFFICE, label: '교무실', subLabel: '교감실 · 각 부서 통합' });
+    const deptLabels = ['환경문화·생활안전', '교육정보·연구·학년부', '교육과정·진학·교감실·교무기획'];
+    for (let dx = 24; dx <= 35; dx += 3) {
+      addProp(f2, dx, 5, 'office_desk', true, `교무실 (${deptLabels[Math.floor((dx-24)/4)] || '교무부'}) 선생님 자리예요.`);
+      addProp(f2, dx, 8, 'office_desk', true);
+    }
+    addProp(f2, 36, 4, 'printer', true);
+    addProp(f2, 23, 10, 'plant', true);
+    f2.npcs.push({
+      x: 29, y: 7, dir: 'down', name: '담임 선생님', shirt: '#a78bfa', hair: '#2c1d13',
+      lines: ['노크는 잘 했니? 1학년 교실 번호가 바뀌어서 1-3~1-6반이 이 층 오른쪽에 있단다!']
+    });
+
+    const rBroad = makeBoxRoom(f2, { x: 38, y: 3, w: 6, h: 10, floor: T.STUDY, label: '방송실' });
+    addProp(f2, 39, 5, 'office_desk', true, '점심시간 음악과 학교 방송을 송출하는 방송실이에요!');
+    addProp(f2, 41, 5, 'office_desk', true);
+
+    const rComp = makeBoxRoom(f2, {
+      x: 32, y: 17, w: 6, h: 5, floor: T.LAB, label: '전산실',
+      doorSide: 'north', doorX: 34
+    });
+    addProp(f2, 33, 19, 'office_desk', true, '학교 네트워크와 전산 장비를 관리하는 전산실이에요.');
+    addProp(f2, 35, 19, 'printer', true);
+
+    // Central stairs
+    addStair(f2, 46, 5, true, 'main_3', 46, 7, 'down', '↑ 본관 3층 중앙 계단');
+    addStair(f2, 48, 5, false, 'main_1', 48, 7, 'down', '↓ 본관 1층 중앙 계단');
+    f2.signs.push({ x: 46.5, y: 4.1, text: '↑3층' });
+    f2.signs.push({ x: 48.5, y: 4.1, text: '↓1층' });
+
+    // East Row: RENAMED 1-3, 1-4, 1-5, 1-6 (was 1-4, 1-5, 1-6, 1-7!)
+    const r13 = makeBoxRoom(f2, { x: 54, y: 3, w: 7, h: 10, floor: T.CLASS, label: '1-3반' });
+    furnishClassroom(f2, r13, '1학년 3반 (구 1-4반 자리) 교실이에요!');
+    const r14 = makeBoxRoom(f2, { x: 61, y: 3, w: 7, h: 10, floor: T.CLASS, label: '1-4반' });
+    furnishClassroom(f2, r14, '1학년 4반 (구 1-5반 자리) 교실이에요!');
+    const r15 = makeBoxRoom(f2, { x: 68, y: 3, w: 7, h: 10, floor: T.CLASS, label: '1-5반' });
+    furnishClassroom(f2, r15, '1학년 5반 (구 1-6반 자리) 교실이에요!');
+    const r16 = makeBoxRoom(f2, { x: 75, y: 3, w: 7, h: 10, floor: T.CLASS, label: '1-6반' });
+    furnishClassroom(f2, r16, '1학년 6반 (구 1-7반 자리) 교실이에요!');
+
+    fillRect(f2, 82, 3, 4, 10, T.GRANITE);
+    f2.zones.push({ x: 82, y: 3, w: 4, h: 10, label: '동편 연결 복도' });
+
+    const rChem = makeBoxRoom(f2, {
+      x: 86, y: 3, w: 10, h: 5, floor: T.LAB, label: '화학실',
+      doorSide: 'none', noSign: true
+    });
+    f2.tiles[5][86] = T.LAB;
+    f2.tiles[6][86] = T.LAB;
+    f2.signs.push({ x: 91, y: 5.2, text: '화학실' });
+    furnishLab(f2, rChem, '다양한 시약과 플라스크가 있는 화학실이에요!');
+    addProp(f2, 88, 6, 'lab_table', true, '화학 실험대예요.');
+    addProp(f2, 93, 6, 'lab_table', true);
+
+    const rBio = makeBoxRoom(f2, {
+      x: 86, y: 8, w: 10, h: 5, floor: T.LAB, label: '생명과학실',
+      doorSide: 'none', noSign: true
+    });
+    f2.tiles[10][86] = T.LAB;
+    f2.tiles[11][86] = T.LAB;
+    f2.signs.push({ x: 91, y: 10.2, text: '생명과학실' });
+    furnishLab(f2, rBio, '현미경과 표본이 있는 생명과학실이에요!');
+    addProp(f2, 88, 11, 'lab_table', true, '생명과학 실험대예요.');
+    addProp(f2, 93, 11, 'lab_table', true);
+
+    fillRect(f2, 82, 17, 4, 7, T.GRANITE);
+    f2.zones = f2.zones.filter(zone =>
+      !(zone.label === '동편 계단' && zone.x === 84 && zone.y === 17)
+    );
+    f2.zones.push({ x: 82, y: 17, w: 4, h: 7, label: '동편 연결 복도' });
+
+    const rWC2E = makeBoxRoom(f2, {
+      x: 86, y: 13, w: 10, h: 5, floor: T.RESTROOM, label: '화장실',
+      doorSide: 'none', noSign: true
+    });
+    f2.tiles[15][86] = T.RESTROOM;
+    f2.tiles[16][86] = T.RESTROOM;
+    f2.signs.push({ x: 91, y: 13.2, text: '화장실', sub: '동편' });
+    furnishRestroom(f2, rWC2E);
+
+    fillRect(f2, 83, 23, 11, 5, T.WALL_BLUE);
+    fillRect(f2, 84, 23, 9, 4, T.GRANITE);
+    f2.zones.push({ x: 84, y: 23, w: 9, h: 4, label: '동편 계단' });
+
+    // West & East stairs
+    addStair(f2, 4, 18, true, 'main_3', 4, 17, 'right', '↑ 본관 3층 서편 계단');
+    addStair(f2, 6, 18, false, 'main_1', 6, 17, 'right', '↓ 본관 1층 서편 계단');
+    f2.signs.push({ x: 4.5, y: 17.0, text: '↑3층' });
+    f2.signs.push({ x: 6.5, y: 17.0, text: '↓1층' });
+    addAnnexDoor(f2, 2, 'annex_2', 29, 14, false);
+
+    addStair(f2, 85, 25, true, 'main_3', 85, 25, 'right', '↑ 본관 3층 동편 계단');
+    addStair(f2, 91, 25, false, 'main_1', 83, 24, 'left', '↓ 본관 1층 동편 계단');
+    f2.signs.push({ x: 85.5, y: 23.0, text: '↑3층' });
+    f2.signs.push({ x: 91.5, y: 23.0, text: '↓1층' });
+    MAPS.main_2 = f2;
+
+    // -----------------------------------------------------------------------
+    // [3F] 본관 3층 (main_3) — 중앙 계단 ↑ leads to 3.5F 계단참 (운동장 길!)
+    // -----------------------------------------------------------------------
+    const f3 = createMainFloorBase(
+      'main_3', 3, '본관 3층',
+      '공강실 2 · 국어교과실 1 · 화장실 · 2-1~2-7반 · 진학지도실 1 · 지구/물리학실 (위 중앙계단 → 운동장 길!)',
+      30
+    );
+
+    const rSym2 = makeBoxRoom(f3, {
+      x: 14, y: 3, w: 8, h: 5, floor: T.CLASS, label: '공강실 2',
+      doorSide: 'none', noSign: true
+    });
+    furnishClassroom(f3, rSym2, '소통하고 토의하는 공강실 2예요.');
+    f3.tiles[5][14] = T.CLASS;
+    f3.tiles[6][14] = T.CLASS;
+    f3.signs.push({ x: 18, y: 4.1, text: '공강실 2' });
+
+    const rKor1 = makeBoxRoom(f3, {
+      x: 14, y: 7, w: 8, h: 6, floor: T.CLASS, label: '국어교과실 1',
+      doorSide: 'none', noSign: true
+    });
+    furnishClassroom(f3, rKor1, '국어 교과실 1이에요.');
+    f3.tiles[9][14] = T.CLASS;
+    f3.tiles[10][14] = T.CLASS;
+    f3.signs.push({ x: 18, y: 8.1, text: '국어교과실 1' });
+
+    fillRect(f3, 10, 3, 4, 10, T.GRANITE);
+    f3.zones.push({ x: 10, y: 3, w: 4, h: 10, label: '서편 연결 복도' });
+    fillRect(f3, 2, 3, 8, 5, T.GRANITE);
+    f3.zones.push({ x: 2, y: 3, w: 8, h: 5, label: '서편 복도' });
+
+    const rWC3W = makeBoxRoom(f3, {
+      x: 2, y: 8, w: 8, h: 5, floor: T.RESTROOM, label: '화장실',
+      subLabel: '서편', doorSide: 'south', noSign: true
+    });
+    f3.signs.push({ x: 6, y: 9.2, text: '화장실', sub: '서편' });
+    furnishRestroom(f3, rWC3W);
+
+    const r21 = makeBoxRoom(f3, { x: 22, y: 3, w: 5, h: 10, floor: T.CLASS, label: '2-1반' });
+    furnishClassroom(f3, r21);
+    const r22 = makeBoxRoom(f3, { x: 27, y: 3, w: 5, h: 10, floor: T.CLASS, label: '2-2반' });
+    furnishClassroom(f3, r22);
+    const r23 = makeBoxRoom(f3, { x: 32, y: 3, w: 6, h: 10, floor: T.CLASS, label: '2-3반' });
+    furnishClassroom(f3, r23);
+    const r24 = makeBoxRoom(f3, { x: 38, y: 3, w: 6, h: 10, floor: T.CLASS, label: '2-4반' });
+    furnishClassroom(f3, r24);
+    const rCar1 = makeBoxRoom(f3, {
+      x: 14, y: 17, w: 9, h: 5, floor: T.MINT, label: '진학지도실 1',
+      doorSide: 'north', doorX: 18
+    });
+    addProp(f3, 15, 19, 'office_desk', true, '2학년 진학 상담이 진행되는 진학지도실 1이에요.');
+    addProp(f3, 19, 19, 'bookshelf', true);
+
+    // Central stairs -> UP goes to 3.5F landing ("운동장 가는 길"!)
+    addStair(f3, 46, 5, true, 'landing_35', 7, 13, 'up', '↑ 3~4층 계단참 (운동장 길 · 4층)');
+    addStair(f3, 48, 5, false, 'main_2', 48, 7, 'down', '↓ 본관 2층 중앙 계단');
+    f3.signs.push({ x: 46.5, y: 4.1, text: '↑운동장·4층', special: true });
+    f3.signs.push({ x: 48.5, y: 4.1, text: '↓2층' });
+
+    const rSubC1 = makeBoxRoom(f3, { x: 54, y: 3, w: 6, h: 10, floor: T.STUDY, label: '교과교실 1' });
+    furnishClassroom(f3, rSubC1);
+    const r25 = makeBoxRoom(f3, { x: 60, y: 3, w: 7, h: 10, floor: T.CLASS, label: '2-5반' });
+    furnishClassroom(f3, r25);
+    const r26 = makeBoxRoom(f3, { x: 67, y: 3, w: 7, h: 10, floor: T.CLASS, label: '2-6반' });
+    furnishClassroom(f3, r26);
+    const r27 = makeBoxRoom(f3, { x: 74, y: 3, w: 7, h: 10, floor: T.CLASS, label: '2-7반' });
+    furnishClassroom(f3, r27);
+    fillRect(f3, 81, 3, 5, 10, T.GRANITE);
+    f3.zones.push({ x: 81, y: 3, w: 5, h: 10, label: '동편 연결 복도' });
+
+    const rEar = makeBoxRoom(f3, {
+      x: 86, y: 3, w: 10, h: 5, floor: T.LAB, label: '지구과학실',
+      doorSide: 'none', noSign: true
+    });
+    f3.tiles[5][86] = T.LAB;
+    f3.tiles[6][86] = T.LAB;
+    f3.signs.push({ x: 91, y: 5.2, text: '지구과학실' });
+    furnishLab(f3, rEar, '천체와 암석 모형이 있는 지구과학실이에요.');
+
+    const rPhy = makeBoxRoom(f3, {
+      x: 86, y: 8, w: 10, h: 5, floor: T.LAB, label: '물리학실',
+      doorSide: 'none', noSign: true
+    });
+    f3.tiles[10][86] = T.LAB;
+    f3.tiles[11][86] = T.LAB;
+    f3.signs.push({ x: 91, y: 10.2, text: '물리학실' });
+    furnishLab(f3, rPhy, '전기·역학 실험 기구가 있는 물리학실이에요.');
+
+    fillRect(f3, 81, 17, 5, 7, T.GRANITE);
+    f3.zones = f3.zones.filter(zone =>
+      !(zone.label === '동편 계단' && zone.x === 84 && zone.y === 17)
+    );
+    f3.zones.push({ x: 81, y: 17, w: 5, h: 7, label: '동편 연결 복도' });
+
+    const rWC3E = makeBoxRoom(f3, {
+      x: 86, y: 13, w: 10, h: 5, floor: T.RESTROOM, label: '화장실',
+      doorSide: 'none', noSign: true
+    });
+    f3.tiles[15][86] = T.RESTROOM;
+    f3.tiles[16][86] = T.RESTROOM;
+    f3.signs.push({ x: 91, y: 13.2, text: '화장실', sub: '동편' });
+    furnishRestroom(f3, rWC3E);
+
+    fillRect(f3, 83, 23, 11, 5, T.WALL_BLUE);
+    fillRect(f3, 84, 23, 9, 4, T.GRANITE);
+    f3.zones.push({ x: 84, y: 23, w: 9, h: 4, label: '동편 계단' });
+
+    // West & East stairs
+    addStair(f3, 4, 18, true, 'main_4', 4, 17, 'right', '↑ 본관 4층 서편 계단');
+    addStair(f3, 6, 18, false, 'main_2', 6, 17, 'right', '↓ 본관 2층 서편 계단');
+    f3.signs.push({ x: 4.5, y: 17.0, text: '↑4층' });
+    f3.signs.push({ x: 6.5, y: 17.0, text: '↓2층' });
+    addAnnexDoor(f3, 3, 'annex_3', 29, 14, false);
+
+    addStair(f3, 85, 25, true, 'main_4', 85, 25, 'right', '↑ 본관 4층 동편 계단');
+    addStair(f3, 91, 25, false, 'main_2', 91, 25, 'left', '↓ 본관 2층 동편 계단');
+    f3.signs.push({ x: 85.5, y: 23.0, text: '↑4층' });
+    f3.signs.push({ x: 91.5, y: 23.0, text: '↓2층' });
+    f3.npcs.push({
+      x: 45, y: 14, dir: 'up', name: '2학년 친구', shirt: '#4ade80', hair: '#2a221c',
+      lines: ['여기 중앙 계단으로 한 칸 올라가면 바로 운동장으로 나가는 구름다리 문이 있어!', '그대로 계속 올라가면 4층이야!']
+    });
+    MAPS.main_3 = f3;
+
+    // -----------------------------------------------------------------------
+    // [3.5F] 중앙 계단참 (landing_35) — 516.mp4 구조 반영! 운동장 출입 유리문!
+    // -----------------------------------------------------------------------
+    const l35 = createEmptyMap(
+      'landing_35', '3층~4층 중앙 계단참', '3~4층 계단참', '3.5F',
+      '운동장(구름다리) 출입문 · 아래 3층 · 위 4층', 24, 18, 'indoor'
+    );
+    fillRect(l35, 3, 3, 18, 12, T.WALL_BLUE);
+    fillRect(l35, 4, 4, 16, 10, T.GRANITE);
+
+    // North Glass Double Doors -> Playground (구름다리!)
+    l35.tiles[3][11] = T.DOOR_GLASS;
+    l35.tiles[3][12] = T.DOOR_GLASS;
+    l35.signs.push({ x: 12, y: 2.3, text: '운동장 (구름다리)', sub: '유리문', special: true });
+    l35.portals.push({
+      x: 11, y: 4, w: 2, h: 1,
+      type: 'door_playground',
+      targetMap: 'playground', targetX: 25, targetY: 28, targetDir: 'up',
+      label: '구름다리 건너 운동장 나가기', color: '#4ade80'
+    });
+
+    // South-West stair DOWN -> 3F
+    addStair(l35, 7, 12, false, 'main_3', 46, 7, 'down', '↓ 본관 3층 중앙 복도');
+    l35.signs.push({ x: 7.5, y: 14.0, text: '↓ 3층' });
+
+    // South-East stair UP -> 4F
+    addStair(l35, 16, 12, true, 'main_4', 48, 7, 'down', '↑ 본관 4층 중앙 복도');
+    l35.signs.push({ x: 16.5, y: 14.0, text: '↑ 4층' });
+
+    // Homage to 516.mp4: bulletin board & cozy tree!
+    addProp(l35, 5, 4, 'board', true, '계단참 게시판에 학교 행사 안내가 붙어 있어요!');
+    addProp(l35, 18, 4, 'xmas_tree', true, '계단참을 환하게 밝혀주는 반짝이 트리예요!');
+    addProp(l35, 4, 8, 'plant', true);
+    addProp(l35, 19, 8, 'plant', true);
+
+    l35.zones.push({ x: 4, y: 4, w: 16, h: 10, label: '운동장 연결 계단참' });
+    l35.npcs.push({
+      x: 12, y: 7, dir: 'down', name: '체육부장 선배', shirt: '#f59e0b', hair: '#1f2937',
+      lines: [
+        '이 계단참은 본관 3층과 4층 사이에 있어!',
+        '북쪽 유리문으로 나가면 구름다리를 지나 운동장이 펼쳐진다구!'
+      ]
+    });
+    MAPS.landing_35 = l35;
+
+    // -----------------------------------------------------------------------
+    // [PLAYGROUND] 운동장 (playground) — 밝은 바이브코딩 놀이공원 스타일 야외!
+    // -----------------------------------------------------------------------
+    const pg = createEmptyMap(
+      'playground', '양정고 운동장', '운동장', '야외',
+      '축구장 · 트랙 · 농구장 · 벚꽃 쉼터 · 남쪽 구름다리(3~4층 계단참)', 52, 34, 'outdoor'
+    );
+    fillRect(pg, 0, 0, 52, 34, T.GRASS);
+    // Cute striped lawn look
+    for (let gx = 2; gx < 50; gx += 4) {
+      fillRect(pg, gx, 2, 2, 30, T.GRASS_ALT);
+    }
+    // Outer hedge border
+    for (let i = 0; i < 52; i++) { pg.tiles[0][i] = T.HEDGE; pg.tiles[33][i] = T.HEDGE; }
+    for (let j = 0; j < 34; j++) { pg.tiles[j][0] = T.HEDGE; pg.tiles[j][51] = T.HEDGE; }
+
+    // Running track (warm dirt oval around field)
+    fillRect(pg, 6, 6, 30, 19, T.TRACK);
+    fillRect(pg, 9, 9, 24, 13, T.GRASS);
+    for (let gx = 10; gx < 32; gx += 4) fillRect(pg, gx, 9, 2, 13, T.GRASS_ALT);
+    // Soccer pitch crisp white lines
+    fillRect(pg, 9, 9, 24, 1, T.LINE);
+    fillRect(pg, 9, 21, 24, 1, T.LINE);
+    fillRect(pg, 9, 9, 1, 13, T.LINE);
+    fillRect(pg, 32, 9, 1, 13, T.LINE);
+    fillRect(pg, 20, 9, 1, 13, T.LINE);
+    fillRect(pg, 19, 14, 3, 3, T.LINE);
+    fillRect(pg, 20, 15, 1, 1, T.GRASS);
+    addProp(pg, 8, 15, 'goal_l', true, '축구 골대예요! 점심시간마다 경기가 열려요.');
+    addProp(pg, 33, 15, 'goal_r', true);
+    addProp(pg, 20, 15, 'soccer_ball', false, '데굴데굴 굴러다니는 축구공이에요!');
+
+    // Basketball half-court on East
+    fillRect(pg, 39, 9, 9, 13, T.COURT);
+    fillRect(pg, 39, 9, 9, 1, T.LINE);
+    fillRect(pg, 39, 21, 9, 1, T.LINE);
+    fillRect(pg, 39, 9, 1, 13, T.LINE);
+    fillRect(pg, 47, 9, 1, 13, T.LINE);
+    addProp(pg, 43, 9, 'hoop', true, '점심 3대3 농구 명소!');
+    addProp(pg, 43, 21, 'hoop', true);
+    pg.zones.push({ x: 39, y: 9, w: 9, h: 13, label: '농구장' });
+    pg.zones.push({ x: 9, y: 9, w: 24, h: 13, label: '축구장 · 운동장' });
+
+    // Cherry blossom trees & park benches (Vibe App Gallery touch!)
+    [4, 10, 16, 28, 34, 42, 48].forEach(tx => addProp(pg, tx, 2, 'cherry_tree', true, '봄바람에 흩날리는 벚꽃나무예요!'));
+    addProp(pg, 2, 10, 'tree', true);
+    addProp(pg, 2, 18, 'tree', true);
+    addProp(pg, 2, 26, 'cherry_tree', true);
+    addProp(pg, 49, 26, 'cherry_tree', true);
+    addProp(pg, 22, 3, 'flag', true, '하늘 높이 휘날리는 태극기와 교기예요.');
+    [12, 16, 30, 34].forEach(bx => addProp(pg, bx, 26, 'bench', true, '운동장을 바라보며 쉬는 벤치예요.'));
+
+    // South Covered Walkway ("구름다리" -> back to 3~4층 계단참!)
+    fillRect(pg, 22, 27, 8, 6, T.GRANITE);
+    fillRect(pg, 24, 29, 4, 4, T.BRIDGE);
+    pg.tiles[31][25] = T.DOOR_GLASS;
+    pg.tiles[31][26] = T.DOOR_GLASS;
+    pg.tiles[30][25] = T.TACTILE;
+    pg.tiles[30][26] = T.TACTILE;
+    pg.signs.push({ x: 26, y: 29.0, text: '본관 구름다리', sub: '3~4층 계단참으로', special: true });
+    pg.portals.push({
+      x: 25, y: 30, w: 2, h: 1,
+      type: 'door_glass',
+      targetMap: 'landing_35', targetX: 11, targetY: 5, targetDir: 'down',
+      label: '구름다리 건너 본관(3~4층 계단참) 복귀', color: '#4ade80'
+    });
+    pg.zones.push({ x: 22, y: 27, w: 8, h: 6, label: '구름다리 출입구' });
+
+    pg.npcs.push({
+      x: 18, y: 17, dir: 'right', name: '축구하는 친구', shirt: '#ef4444', hair: '#1f2937',
+      lines: ['패스해 줘! 바람이 시원해서 운동장 뛰기 딱 좋은 날이야!']
+    });
+    pg.npcs.push({
+      x: 42, y: 14, dir: 'up', name: '농구하는 선배', shirt: '#3b82f6', hair: '#2a221c',
+      lines: ['3점 슛 들어간다~! 본관으로 돌아가려면 남쪽 구름다리로 가면 돼!']
+    });
+    pg.npcs.push({
+      x: 13, y: 27, dir: 'up', name: '쉬는 학생', shirt: '#f472b6', hair: '#3b2c20',
+      lines: ['벚꽃나무 아래 벤치에 앉아 있으니까 꼭 놀이공원에 온 것 같아!']
+    });
+    MAPS.playground = pg;
+
+    // -----------------------------------------------------------------------
+    // [4F] 본관 4층 (main_4) — 登龍門 (별관 4층), 중앙 계단 ↓ -> 3.5F 계단참!
+    // -----------------------------------------------------------------------
+    const f4 = createMainFloorBase(
+      'main_4', 4, '본관 4층',
+      '공강실 3 · 상담실 · 서편 화장실 · 3-1~3-7반 · 진학지도실 2 · 온라인실 · 생활지도실 · 교과교실 2~3 · 동편 화장실 (登龍門 → 별관 4층!)',
+      30
+    );
+
+    const rSym3 = makeBoxRoom(f4, {
+      x: 14, y: 3, w: 8, h: 5, floor: T.CLASS, label: '공강실 3',
+      subLabel: '수학교과실 2', doorSide: 'none', noSign: true
+    });
+    furnishClassroom(f4, rSym3);
+    f4.tiles[5][14] = T.CLASS;
+    f4.tiles[6][14] = T.CLASS;
+    f4.signs.push({ x: 18, y: 4.1, text: '공강실 3', sub: '수학교과실 2' });
+    const rWee = makeBoxRoom(f4, {
+      x: 14, y: 7, w: 8, h: 6, floor: T.MINT, label: '상담실',
+      subLabel: 'Wee Class', doorSide: 'none', noSign: true
+    });
+    f4.tiles[9][14] = T.MINT;
+    f4.tiles[10][14] = T.MINT;
+    f4.signs.push({ x: 18, y: 8.1, text: '상담실', sub: 'Wee Class' });
+    addProp(f4, 16, 9, 'sofa', true, '마음을 편안하게 나누는 Wee Class 상담실이에요.');
+    addProp(f4, 19, 10, 'conf_table', true);
+    fillRect(f4, 10, 3, 4, 10, T.GRANITE);
+    f4.zones.push({ x: 10, y: 3, w: 4, h: 10, label: '서편 연결 복도' });
+    fillRect(f4, 2, 3, 8, 5, T.GRANITE);
+    f4.zones.push({ x: 2, y: 3, w: 8, h: 5, label: '서편 복도' });
+
+    const rWC4W = makeBoxRoom(f4, {
+      x: 2, y: 8, w: 8, h: 5, floor: T.RESTROOM, label: '화장실',
+      subLabel: '서편', doorSide: 'south', noSign: true
+    });
+    f4.signs.push({ x: 6, y: 9.2, text: '화장실', sub: '서편' });
+    furnishRestroom(f4, rWC4W);
+
+    const r31 = makeBoxRoom(f4, { x: 22, y: 3, w: 5, h: 10, floor: T.CLASS, label: '3-1반' });
+    furnishClassroom(f4, r31);
+    const r32 = makeBoxRoom(f4, { x: 27, y: 3, w: 5, h: 10, floor: T.CLASS, label: '3-2반' });
+    furnishClassroom(f4, r32);
+    const r33 = makeBoxRoom(f4, { x: 32, y: 3, w: 6, h: 10, floor: T.CLASS, label: '3-3반' });
+    furnishClassroom(f4, r33);
+    const r34 = makeBoxRoom(f4, { x: 38, y: 3, w: 6, h: 10, floor: T.CLASS, label: '3-4반' });
+    furnishClassroom(f4, r34);
+    const rCar2 = makeBoxRoom(f4, {
+      x: 14, y: 17, w: 9, h: 5, floor: T.MINT, label: '진학지도실 2',
+      doorSide: 'north', doorX: 18
+    });
+    addProp(f4, 15, 19, 'office_desk', true, '3학년 입시와 진학을 돕는 진학지도실 2예요.');
+    addProp(f4, 19, 19, 'bookshelf', true);
+
+    // Central stairs -> DOWN goes to 3.5F landing ("운동장 가는 길"!)
+    addStair(f4, 46, 5, true, 'main_5', 46, 7, 'down', '↑ 본관 5층 중앙 계단');
+    addStair(f4, 48, 5, false, 'landing_35', 16, 13, 'up', '↓ 3~4층 계단참 (운동장 길 · 3층)');
+    f4.signs.push({ x: 46.5, y: 4.1, text: '↑5층' });
+    f4.signs.push({ x: 48.5, y: 4.1, text: '↓운동장·3층', special: true });
+
+    const rSubC2 = makeBoxRoom(f4, { x: 54, y: 3, w: 6, h: 10, floor: T.STUDY, label: '교과교실 2' });
+    furnishClassroom(f4, rSubC2);
+    const r35 = makeBoxRoom(f4, { x: 60, y: 3, w: 6, h: 10, floor: T.CLASS, label: '3-5반' });
+    furnishClassroom(f4, r35);
+    const r36 = makeBoxRoom(f4, { x: 66, y: 3, w: 6, h: 10, floor: T.CLASS, label: '3-6반' });
+    furnishClassroom(f4, r36);
+    const r37 = makeBoxRoom(f4, { x: 72, y: 3, w: 6, h: 10, floor: T.CLASS, label: '3-7반' });
+    furnishClassroom(f4, r37);
+    fillRect(f4, 78, 3, 8, 10, T.GRANITE);
+    fillRect(f4, 78, 17, 8, 7, T.GRANITE);
+    f4.zones = f4.zones.filter(zone =>
+      !(zone.label === '동편 계단' && zone.x === 84 && zone.y === 17)
+    );
+    f4.zones.push({ x: 78, y: 3, w: 8, h: 10, label: '동편 연결 복도' });
+    f4.zones.push({ x: 78, y: 17, w: 8, h: 7, label: '동편 연결 복도' });
+
+    const rOnl = makeBoxRoom(f4, {
+      x: 86, y: 3, w: 10, h: 5, floor: T.LAB, label: '온라인실',
+      doorSide: 'none', noSign: true
+    });
+    f4.tiles[5][86] = T.LAB;
+    f4.tiles[6][86] = T.LAB;
+    f4.signs.push({ x: 91, y: 5.2, text: '온라인실' });
+    addProp(f4, 88, 6, 'office_desk', true, '온라인 화상 수업을 진행하는 스튜디오예요.');
+    addProp(f4, 93, 6, 'office_desk', true);
+
+    const rGuid = makeBoxRoom(f4, {
+      x: 86, y: 8, w: 10, h: 5, floor: T.OFFICE, label: '생활지도실',
+      subLabel: '학부모상담실', doorSide: 'none', noSign: true
+    });
+    f4.tiles[10][86] = T.OFFICE;
+    f4.tiles[11][86] = T.OFFICE;
+    f4.signs.push({ x: 91, y: 10.2, text: '생활지도실', sub: '학부모상담실' });
+    addProp(f4, 88, 11, 'sofa', true, '학생지도 및 학부모 상담실이에요.');
+    addProp(f4, 93, 11, 'conf_table', true);
+
+    const rSubC3 = makeBoxRoom(f4, {
+      x: 86, y: 13, w: 10, h: 5, floor: T.CLASS, label: '교과교실 3',
+      doorSide: 'none', noSign: true
+    });
+    f4.tiles[15][86] = T.CLASS;
+    f4.tiles[16][86] = T.CLASS;
+    f4.signs.push({ x: 91, y: 13.2, text: '교과교실 3' });
+    furnishClassroom(f4, rSubC3);
+
+    const rWC4E = makeBoxRoom(f4, {
+      x: 86, y: 18, w: 10, h: 5, floor: T.RESTROOM, label: '화장실',
+      doorSide: 'none', noSign: true
+    });
+    f4.tiles[20][86] = T.RESTROOM;
+    f4.tiles[21][86] = T.RESTROOM;
+    f4.signs.push({ x: 91, y: 18.2, text: '화장실', sub: '동편' });
+    furnishRestroom(f4, rWC4E);
+
+    fillRect(f4, 83, 23, 11, 5, T.WALL_BLUE);
+    fillRect(f4, 84, 23, 9, 4, T.GRANITE);
+    f4.zones.push({ x: 84, y: 23, w: 9, h: 4, label: '동편 계단' });
+
+    // West Stairs + 登龍門 blue door (515.jpg!)
+    addStair(f4, 4, 18, true, 'main_5', 4, 17, 'right', '↑ 본관 5층 서편 계단');
+    addStair(f4, 6, 18, false, 'main_3', 6, 17, 'right', '↓ 본관 3층 서편 계단');
+    f4.signs.push({ x: 4.5, y: 17.0, text: '↑5층' });
+    f4.signs.push({ x: 6.5, y: 17.0, text: '↓3층' });
+    addAnnexDoor(f4, 4, 'annex_4', 29, 14, true); // 登龍門!
+
+    addStair(f4, 85, 25, true, 'main_5', 85, 25, 'right', '↑ 본관 5층 동편 계단');
+    addStair(f4, 91, 25, false, 'main_3', 91, 25, 'left', '↓ 본관 3층 동편 계단');
+    f4.signs.push({ x: 85.5, y: 23.0, text: '↑5층' });
+    f4.signs.push({ x: 91.5, y: 23.0, text: '↓3층' });
+    MAPS.main_4 = f4;
+
+    // -----------------------------------------------------------------------
+    // [5F] 본관 5층 (main_5) — 다목적실 INSIDE has 소학습실!
+    // -----------------------------------------------------------------------
+    const f5 = createMainFloorBase(
+      'main_5', 5, '본관 5층',
+      '왼쪽 화장실 · 다목적실(내부 사서실·도서관·소학습실) · 국어/영어교과실2 · 무한상상실 · 멀티미디어 · 미술실 · 동편 화장실',
+      30
+    );
+
+    const rWC5W = makeBoxRoom(f5, {
+      x: 2, y: 3, w: 13, h: 10, floor: T.RESTROOM, label: '화장실',
+      subLabel: '서편'
+    });
+    furnishRestroom(f5, rWC5W);
+
+    // UNIFIED 다목적실 with 소학습실 INSIDE IT! (ONLY ONE corridor door!)
+    const rMulti = makeBoxRoom(f5, {
+      x: 15, y: 3, w: 29, h: 10, floor: T.HALL,
+      label: '다목적실', subLabel: '내부 사서실 · 도서관 · 소학습실',
+      doorX: 28, doorW: 3
+    });
+    // Interior partition dividing eastern inner section as 소학습실 (NO corridor door!)
+    fillRect(f5, 34, 4, 9, 8, T.STUDY);
+    for (let py = 4; py <= 11; py++) f5.tiles[py][34] = T.WALL_GLASS;
+    // Open interior archway between 다목적실 <-> 소학습실!
+    f5.tiles[7][34] = T.STUDY;
+    f5.tiles[8][34] = T.STUDY;
+    f5.tiles[9][34] = T.STUDY;
+    f5.signs.push({ x: 38.5, y: 4.5, text: '소학습실', sub: '다목적실 내부' });
+    f5.zones.push({ x: 35, y: 4, w: 8, h: 8, label: '다목적실 내 소학습실' });
+
+    const rLibOff5 = makeBoxRoom(f5, {
+      x: 17, y: 4, w: 7, h: 4, floor: T.OFFICE, label: '사서실',
+      doorSide: 'none', noSign: true
+    });
+    f5.tiles[5][23] = T.OFFICE;
+    f5.tiles[6][23] = T.OFFICE;
+    f5.signs.push({ x: 20, y: 4.2, text: '사서실', sub: '다목적실 내부' });
+    addProp(f5, 19, 5, 'office_desk', true, '도서 대출과 반납을 돕는 사서실이에요.');
+    f5.npcs.push({
+      x: 21, y: 6, dir: 'down', name: '사서 선생님', shirt: '#fbcfe8', hair: '#3b2c20',
+      lines: ['다목적실 안쪽에 사서실과 도서관이 있어요.']
+    });
+
+    const rLib5 = makeBoxRoom(f5, {
+      x: 17, y: 8, w: 9, h: 4, floor: T.STUDY, label: '도서관',
+      doorSide: 'none', noSign: true
+    });
+    f5.tiles[9][25] = T.STUDY;
+    f5.tiles[10][25] = T.STUDY;
+    f5.signs.push({ x: 21, y: 8.2, text: '도서관', sub: '다목적실 내부' });
+    for (let lx = 18; lx <= 22; lx += 2) {
+      addProp(f5, lx, 9, 'bookshelf', true, '다양한 도서가 가득한 도서관이에요!');
+    }
+
+    // Multi-purpose hall props
+    for (let mx = 27; mx <= 31; mx += 4) {
+      addProp(f5, mx, 6, 'conf_table', true, '행사·특강·동아리 활동이 열리는 넓은 다목적실이에요!');
+    }
+    addProp(f5, 24, 4, 'chalkboard', true, '다목적실 스크린·칠판이에요.');
+    // 소학습실 props inside!
+    addProp(f5, 36, 6, 'desk', true, '다목적실 안에 있는 조용한 소학습실이에요!');
+    addProp(f5, 39, 6, 'desk', true);
+    addProp(f5, 36, 9, 'desk', true);
+    addProp(f5, 39, 9, 'desk', true);
+    addProp(f5, 41, 5, 'bookshelf', true);
+
+    // Central stairs (TOP floor: only DOWN to 4F!)
+    addStair(f5, 48, 5, false, 'main_4', 48, 7, 'down', '↓ 본관 4층 중앙 계단');
+    f5.signs.push({ x: 48.5, y: 4.1, text: '↓4층' });
+
+    const rKor2 = makeBoxRoom(f5, { x: 54, y: 3, w: 7, h: 10, floor: T.CLASS, label: '국어교과실 2' });
+    furnishClassroom(f5, rKor2);
+    const rEng2 = makeBoxRoom(f5, { x: 61, y: 3, w: 7, h: 10, floor: T.CLASS, label: '영어교과실 2' });
+    furnishClassroom(f5, rEng2);
+    const rMaker = makeBoxRoom(f5, { x: 68, y: 3, w: 6, h: 10, floor: T.LAB, label: '무한상상실' });
+    addProp(f5, 69, 5, 'printer', true, '3D 프린터와 메이커 장비가 있는 무한상상실이에요!');
+    addProp(f5, 71, 8, 'lab_table', true);
+    const rMulP = makeBoxRoom(f5, { x: 74, y: 3, w: 5, h: 10, floor: T.OFFICE, label: '멀티준비실' });
+    addProp(f5, 75, 5, 'box', true, '멀티미디어 준비실이에요.');
+    const rMul = makeBoxRoom(f5, { x: 79, y: 3, w: 5, h: 10, floor: T.LAB, label: '멀티미디어실' });
+    addProp(f5, 80, 5, 'office_desk', true, '영상과 컴퓨터 수업이 열리는 멀티미디어실이에요.');
+    addProp(f5, 81, 8, 'office_desk', true);
+    const rOng = makeBoxRoom(f5, { x: 84, y: 3, w: 5, h: 10, floor: T.HALL, label: '온고잉실' });
+    addProp(f5, 85, 6, 'sofa', true, '이름부터 멋진 온고잉실 휴식·활동 공간이에요!');
+
+    fillRect(f5, 89, 3, 2, 10, T.GRANITE);
+    f5.zones.push({ x: 89, y: 3, w: 2, h: 10, label: '동편 연결 복도' });
+
+    const rArt = makeBoxRoom(f5, {
+      x: 91, y: 3, w: 5, h: 10, floor: T.CLASS, label: '미술실',
+      doorSide: 'none', noSign: true
+    });
+    f5.tiles[5][91] = T.CLASS;
+    f5.tiles[6][91] = T.CLASS;
+    f5.tiles[7][91] = T.CLASS;
+    f5.signs.push({ x: 93.5, y: 5.2, text: '미술실' });
+    addProp(f5, 94, 5, 'easel', true, '이젤과 그림이 가득한 미술실이에요!');
+    addProp(f5, 93, 8, 'easel', true);
+
+    fillRect(f5, 89, 17, 2, 7, T.GRANITE);
+    f5.zones = f5.zones.filter(zone =>
+      !(zone.label === '동편 계단' && zone.x === 84 && zone.y === 17)
+    );
+    f5.zones.push({ x: 89, y: 17, w: 2, h: 7, label: '동편 연결 복도' });
+
+    const rWC5E = makeBoxRoom(f5, {
+      x: 91, y: 13, w: 5, h: 5, floor: T.RESTROOM, label: '화장실',
+      doorSide: 'none', noSign: true
+    });
+    f5.tiles[15][91] = T.RESTROOM;
+    f5.tiles[16][91] = T.RESTROOM;
+    f5.signs.push({ x: 93.5, y: 13.2, text: '화장실', sub: '동편' });
+    furnishRestroom(f5, rWC5E);
+
+    fillRect(f5, 83, 23, 11, 5, T.WALL_BLUE);
+    fillRect(f5, 84, 23, 9, 4, T.GRANITE);
+    f5.zones.push({ x: 84, y: 23, w: 9, h: 4, label: '동편 계단' });
+
+    addStair(f5, 6, 18, false, 'main_4', 6, 17, 'right', '↓ 본관 4층 서편 계단');
+    f5.signs.push({ x: 6.5, y: 17.0, text: '↓4층' });
+    addStair(f5, 91, 25, false, 'main_4', 85, 25, 'left', '↓ 본관 4층 동편 계단');
+    f5.signs.push({ x: 91.5, y: 23.0, text: '↓4층' });
+    MAPS.main_5 = f5;
+
+    // -----------------------------------------------------------------------
+    // [ANNEX 1F~4F] 옆 건물 (별관) — Independent maps connected by Blue Double Door bridge!
+    // -----------------------------------------------------------------------
+    function buildAnnexBase(id, floorNum, title, sub, mainTarget, isDragonGate = false) {
+      const m = createEmptyMap(id, title, `별관 ${floorNum}층`, `별관${floorNum}F`, sub, 34, 22, 'indoor');
+      fillRect(m, 2, 12, 30, 6, T.WALL_BRICK);
+      fillRect(m, 3, 13, 21, 4, T.WOOD); // Annex corridor wood floor!
+      // East Tile Connecting Bridge ("514.mp4 / 517.mp4" square gray tiles!)
+      fillRect(m, 24, 13, 7, 4, T.BRIDGE);
+      m.tiles[14][30] = T.DOOR_BLUE;
+      m.tiles[15][30] = T.DOOR_BLUE;
+      m.tiles[14][29] = T.TACTILE;
+      m.tiles[15][29] = T.TACTILE;
+      m.signs.push({
+        x: 28.5, y: 12.8,
+        text: isDragonGate ? '登龍門 · 본관 4층' : `본관 ${floorNum}층 연결문`,
+        sub: '파란 양개문', special: isDragonGate
+      });
+      m.portals.push({
+        x: 29, y: 14, w: 1, h: 2,
+        type: 'door_blue',
+        targetMap: mainTarget, targetX: 3, targetY: 14, targetDir: 'right',
+        label: `연결통로 건너 본관 ${floorNum}층 이동`, color: '#38bdf8'
+      });
+      m.zones.push({ x: 3, y: 13, w: 21, h: 4, label: '별관 복도' });
+      m.zones.push({ x: 24, y: 13, w: 7, h: 4, label: '연결통로 (옆 건물 다리)' });
+
+      // Annex vertical stair bay (South) — keeps y=13..16 corridor open!
+      fillRect(m, 11, 17, 12, 4, T.WALL_BLUE);
+      fillRect(m, 12, 17, 10, 3, T.GRANITE);
+      fillRect(m, 14, 17, 6, 1, T.GRANITE);
+      m.zones.push({ x: 12, y: 17, w: 10, h: 3, label: '별관 계단' });
+      return m;
+    }
+
+    // Annex 1F
+    const a1 = buildAnnexBase('annex_1', 1, '별관 1층 (옆 건물)', '시청각실(음악실) · 학생회실/학부모회실', 'main_1');
+    const rMusic = makeBoxRoom(a1, {
+      x: 3, y: 3, w: 22, h: 10, floor: T.HALL, label: '시청각실 (음악실)',
+      doorX: 12, doorW: 3
+    });
+    addProp(a1, 5, 5, 'piano', true, '멋진 피아노와 합주 공간이 있는 시청각실(음악실)이에요!');
+    addProp(a1, 21, 5, 'chalkboard', true);
+    for (let dy = 8; dy <= 10; dy += 2) {
+      for (let dx = 7; dx <= 21; dx += 2) addProp(a1, dx, dy, 'desk', true);
+    }
+
+    const rSC = makeBoxRoom(a1, {
+      x: 3, y: 17, w: 8, h: 4, floor: T.OFFICE, label: '학생회실',
+      subLabel: '학부모회실', doorSide: 'none', noSign: true
+    });
+    a1.tiles[18][10] = T.OFFICE;
+    a1.tiles[19][10] = T.OFFICE;
+    a1.tiles[18][11] = T.GRANITE;
+    a1.tiles[19][11] = T.GRANITE;
+    a1.signs.push({ x: 7, y: 18.2, text: '학생회실', sub: '학부모회실' });
+    a1.signs.push({ x: 12, y: 17.2, text: '입구' });
+    addProp(a1, 5, 19, 'conf_table', true, '학생회 회의가 열리는 공간이에요!');
+    addProp(a1, 8, 18, 'sofa', true);
+    addStair(a1, 14, 18, true, 'annex_2', 14, 17, 'right', '↑ 별관 2층 올라가기');
+    a1.signs.push({ x: 14.5, y: 17.0, text: '↑ 별관 2층' });
+    MAPS.annex_1 = a1;
+
+    // Annex 2F
+    const a2 = buildAnnexBase('annex_2', 2, '별관 2층 (옆 건물)', '체력단련실 · 교원휴게실 · 영재학급 (1~2층 사이)', 'main_2');
+    const rGym2 = makeBoxRoom(a2, {
+      x: 3, y: 3, w: 22, h: 5, floor: T.LAB, label: '체력단련실',
+      doorX: 13, doorW: 2
+    });
+    addProp(a2, 4, 5, 'treadmill', true, '별관 체력단련실이에요!');
+    addProp(a2, 8, 5, 'treadmill', true);
+    addProp(a2, 17, 5, 'treadmill', true);
+    addProp(a2, 21, 5, 'treadmill', true);
+
+    const rTL = makeBoxRoom(a2, {
+      x: 3, y: 8, w: 8, h: 5, floor: T.MINT, label: '교원휴게실',
+      subLabel: '남/여', doorSide: 'none', noSign: true
+    });
+    a2.tiles[10][10] = T.MINT;
+    a2.tiles[11][10] = T.MINT;
+    a2.signs.push({ x: 7, y: 9.2, text: '교원휴게실', sub: '남/여' });
+    addProp(a2, 5, 10, 'sofa', true, '선생님들께서 잠깐 쉬시는 휴게실이에요.');
+    addProp(a2, 8, 10, 'sofa', true);
+
+    fillRect(a2, 11, 8, 13, 5, T.GRANITE);
+    a2.zones.push({ x: 11, y: 8, w: 13, h: 5, label: '복도' });
+
+    const rGift = makeBoxRoom(a2, {
+      x: 3, y: 13, w: 8, h: 5, floor: T.CLASS, label: '영재학급',
+      doorSide: 'none', noSign: true
+    });
+    a2.tiles[15][10] = T.CLASS;
+    a2.tiles[16][10] = T.CLASS;
+    a2.signs.push({ x: 7, y: 14.2, text: '영재학급' });
+    furnishClassroom(a2, rGift, '영재학급 수업이 열리는 교실이에요!');
+    addProp(a2, 5, 16, 'desk', true);
+    addProp(a2, 8, 16, 'desk', true);
+    addStair(a2, 14, 18, true, 'annex_3', 14, 17, 'right', '↑ 별관 3층 올라가기');
+    addStair(a2, 19, 18, false, 'annex_1', 19, 17, 'left', '↓ 별관 1층 내려가기');
+    a2.signs.push({ x: 14.5, y: 17.0, text: '↑ 별관 3층' });
+    a2.signs.push({ x: 19.5, y: 17.0, text: '↓ 별관 1층' });
+    MAPS.annex_2 = a2;
+
+    // Annex 3F
+    const a3 = buildAnnexBase('annex_3', 3, '별관 3층 (옆 건물)', '창의융합형 과학실 · 진로활동실 (2~3층 사이)', 'main_3');
+    const rSci = makeBoxRoom(a3, { x: 3, y: 3, w: 22, h: 10, floor: T.LAB, label: '창의융합형 과학실' });
+    furnishLab(a3, rSci, '최신 실험 장비가 모인 창의융합형 과학실이에요!');
+    const rCar = makeBoxRoom(a3, {
+      x: 3, y: 17, w: 8, h: 5, floor: T.MINT, label: '진로활동실',
+      doorSide: 'north', doorX: 6
+    });
+    addProp(a3, 5, 19, 'conf_table', true, '꿈과 진로를 설계하는 진로활동실이에요.');
+    addProp(a3, 8, 19, 'bookshelf', true);
+    addStair(a3, 14, 18, true, 'annex_4', 14, 17, 'right', '↑ 별관 4층(정독실) 올라가기');
+    addStair(a3, 19, 18, false, 'annex_2', 19, 17, 'left', '↓ 별관 2층 내려가기');
+    a3.signs.push({ x: 14.5, y: 17.0, text: '↑ 별관 4층' });
+    a3.signs.push({ x: 19.5, y: 17.0, text: '↓ 별관 2층' });
+    MAPS.annex_3 = a3;
+
+    // Annex 4F (登龍門 -> 정독실 청명관!)
+    const a4 = buildAnnexBase('annex_4', 4, '별관 4층 (옆 건물 · 登龍門)', '정독실(청명관) (3~4층 사이)', 'main_4', true);
+    const rRead = makeBoxRoom(a4, { x: 3, y: 3, w: 14, h: 10, floor: T.STUDY, label: '정독실 (청명관)' });
+    for (let dy = 5; dy <= 9; dy += 2) {
+      for (let dx = 4; dx <= 14; dx += 2) {
+        addProp(a4, dx, dy, 'desk', true, '열공 분위기가 가득한 정독실(청명관) 개인 좌석이에요!');
+      }
+    }
+    addStair(a4, 19, 18, false, 'annex_3', 19, 17, 'left', '↓ 별관 3층 내려가기');
+    a4.signs.push({ x: 19.5, y: 17.0, text: '↓ 별관 3층' });
+    a4.npcs.push({
+      x: 11, y: 14, dir: 'up', name: '정독실 선배', shirt: '#818cf8', hair: '#1f2937',
+      lines: ['등룡문(登龍門) 현판이 붙은 파란 문을 건너면 바로 청명관이 나와! 집중해서 공부하기 최고야!']
+    });
+    MAPS.annex_4 = a4;
+  }
+
+  // =========================================================================
+  // 7. PLAYER & GAME STATE
+  // =========================================================================
+  initTiles();
+  buildAllMaps();
+
+  const START_STATE = { mapId: 'main_1', tx: 49, ty: 19, dir: 'up' };
+  const player = {
+    mapId: START_STATE.mapId,
+    x: START_STATE.tx * TILE + TILE / 2,
+    y: START_STATE.ty * TILE + TILE / 2,
+    dir: START_STATE.dir,
+    moving: false,
+    walkFrame: 0,
+    walkTimer: 0,
+    stepTimer: 0,
+  };
+
+  let tick = 0;
+  let transitioning = false;
+  let miniExpanded = false;
+  let floorMapOpen = false;
+  let activePrompt = null;
+  let dialogueOpen = false;
+  let dialogueLines = [];
+  let dialogueIndex = 0;
+  let dialogueSpeaker = '';
+  let modalOpen = false;
+
+  const SCHOOL_QUIZ_STORAGE_KEY = 'yangjeong-school-structure-quiz-best';
+  const SCHOOL_QUIZ_QUESTIONS = [
+    { question: '학교에 들어올 때 이용하는 본관 1층 출입구는 어디인가요?', options: ['중앙현관', '서편 연결문', '동편 계단', '구름다리'], answer: '중앙현관' },
+    { question: '학교 행정 업무를 처리하는 사무실은 본관 1층 어디인가요?', options: ['행정실', '교무실', '교장실', '보건실'], answer: '행정실' },
+    { question: '야간 당직 교직원이 머무는 방의 이름은 무엇인가요?', options: ['숙직실', '행정실', '교장실', '교무실'], answer: '숙직실' },
+    { question: '몸이 아플 때 본관 1층에서 찾아갈 수 있는 곳은 어디인가요?', options: ['보건실', '사서실', '상담실', '학생회실'], answer: '보건실' },
+    { question: '본관 2층 서편의 교과 교실 두 곳은 무엇인가요?', options: ['사회교과실·영어교과실 1', '국어교과실 1·공강실 2', '화학실·생명과학실', '온라인실·생활지도실'], answer: '사회교과실·영어교과실 1' },
+    { question: '본관 2층에서 과학 실험을 하는 교실은 무엇인가요?', options: ['화학실·생명과학실', '지구과학실·물리학실', '창의융합형 과학실·물리학실', '무한상상실·전산실'], answer: '화학실·생명과학실' },
+    { question: '본관 2층에 마련된 교직원용 화장실은 누구를 위한 시설인가요?', options: ['남·여 교직원', '1학년 학생', '운동부 학생', '도서관 방문객'], answer: '남·여 교직원' },
+    { question: '본관 2~4층의 서편 화장실은 안내도에서 어느 구역에 있나요?', options: ['서편(지도 왼쪽)', '동편(지도 오른쪽)', '중앙 계단 안쪽', '별관 1층'], answer: '서편(지도 왼쪽)' },
+    { question: '본관 3층 교실에서 수업하는 학년은 몇 학년인가요?', options: ['2학년', '1학년', '3학년', '1·2학년'], answer: '2학년' },
+    { question: '본관 3층에서 지구와 암석을 공부하는 과학실은 어디인가요?', options: ['지구과학실', '물리학실', '화학실', '생명과학실'], answer: '지구과학실' },
+    { question: '전기와 역학 실험을 할 수 있는 본관 3층 교실은 무엇인가요?', options: ['물리학실', '지구과학실', '화학실', '온라인실'], answer: '물리학실' },
+    { question: '2학년 학생의 진학 상담을 돕는 본관 3층 공간은?', options: ['진학지도실 1', '진학지도실 2', '생활지도실', '상담실'], answer: '진학지도실 1' },
+    { question: '본관 4층 교실에서 주로 수업하는 학년은 몇 학년인가요?', options: ['3학년', '1학년', '2학년', '전 학년'], answer: '3학년' },
+    { question: '학생 상담을 받을 수 있는 본관 4층 공간은 어디인가요?', options: ['상담실(Wee Class)', '보건실', '사서실', '교원휴게실'], answer: '상담실(Wee Class)' },
+    { question: '본관 4층에서 온라인 수업을 진행하는 교실은?', options: ['온라인실', '전산실', '방송실', '멀티미디어실'], answer: '온라인실' },
+    { question: '3학년의 진학 상담을 돕는 본관 4층 공간은?', options: ['진학지도실 2', '진학지도실 1', '상담실', '교무실'], answer: '진학지도실 2' },
+    { question: '본관 5층에서 미술 수업을 하는 교실은 어디인가요?', options: ['미술실', '무한상상실', '온라인실', '시청각실'], answer: '미술실' },
+    { question: '본관 5층 다목적실 안에 있는 공간을 모두 고르면?', options: ['사서실·도서관·소학습실', '교무실·보건실·학생회실', '화학실·생명과학실·물리학실', '방송실·전산실·온라인실'], answer: '사서실·도서관·소학습실' },
+    { question: '도서관에서 책을 빌리고 반납할 때 도움을 받을 수 있는 곳은?', options: ['사서실', '행정실', '교무실', '진학지도실'], answer: '사서실' },
+    { question: '다목적실 안에서 조용히 공부할 수 있도록 마련된 곳은?', options: ['소학습실', '방송실', '숙직실', '체력단련실'], answer: '소학습실' },
+    { question: '별관 1층에서 영상 자료를 보거나 행사를 진행하는 공간은?', options: ['시청각실', '학생회실', '체력단련실', '정독실'], answer: '시청각실' },
+    { question: '학생 자치 활동을 위해 별관 1층에 마련된 곳은?', options: ['학생회실', '교원휴게실', '사서실', '진로활동실'], answer: '학생회실' },
+    { question: '별관 2층에서 운동 기구를 이용할 수 있는 곳은?', options: ['체력단련실', '영재학급', '교원휴게실', '시청각실'], answer: '체력단련실' },
+    { question: '별관 2층에서 교직원이 쉴 수 있는 공간은 어디인가요?', options: ['교원휴게실', '학생회실', '진로활동실', '보건실'], answer: '교원휴게실' },
+    { question: '별관 2층에서 영재 교육을 위해 사용하는 교실은?', options: ['영재학급', '정독실', '창의융합형 과학실', '공강실 3'], answer: '영재학급' },
+    { question: '진로 탐색과 관련된 활동을 하는 별관 3층 공간은?', options: ['진로활동실', '영재학급', '학생회실', '사서실'], answer: '진로활동실' },
+    { question: '여러 과학 분야를 함께 탐구하는 별관 3층 교실은?', options: ['창의융합형 과학실', '지구과학실', '물리학실', '무한상상실'], answer: '창의융합형 과학실' },
+    { question: '별관 4층에서 조용히 책을 읽거나 공부할 수 있는 곳은?', options: ['정독실(청명관)', '시청각실', '다목적실', '교무실'], answer: '정독실(청명관)' },
+    { question: '간식을 살 수 있는 학교 지하 1층 시설은 무엇인가요?', options: ['매점', '도서관', '전산실', '교원휴게실'], answer: '매점' },
+    { question: '본관과 운동장을 이어 주는 통로의 이름은 무엇인가요?', options: ['구름다리', '중앙현관', '서편 연결문', '동편 계단'], answer: '구름다리' },
+    { question: '본관 4층에서 별관 4층으로 건너가는 문에 적힌 이름은?', options: ['登龍門', '중앙현관', '구름다리', '서편 계단'], answer: '登龍門' },
+    { question: '본관과 별관을 오갈 때 이용하는 일반 연결문은 지도에서 어떻게 표시되나요?', options: ['파란 양개문', '운동장 유리문', '중앙 계단', '엘리베이터 문'], answer: '파란 양개문' }
+  ];
+  const schoolQuiz = {
+    running: false,
+    score: 0,
+    answered: 0,
+    deadline: 0,
+    timerId: null,
+    advanceId: null,
+    questionBag: [],
+    lastQuestionIndex: -1,
+    currentQuestion: null,
+    bestScore: 0
+  };
+
+  const keys = {};
+  const touchDir = { up: false, down: false, left: false, right: false };
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimapCanvas');
+  const miniCtx = miniCanvas.getContext('2d');
+  const floorMapCanvas = document.getElementById('floorMapCanvas');
+  const floorMapCtx = floorMapCanvas.getContext('2d');
+
+  const cam = { x: player.x, y: player.y };
+
+  // Build Elevator Modal Buttons
+  function buildEvButtons() {
+    const wrap = document.getElementById('evButtons');
+    wrap.innerHTML = '';
+    for (let fl = 1; fl <= 5; fl++) {
+      const targetId = `main_${fl}`;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ev-btn' + (player.mapId === targetId ? ' current' : '');
+      b.innerHTML = `${fl}층<small>${player.mapId === targetId ? '현재 층' : '이동'}</small>`;
+      if (player.mapId !== targetId) {
+        b.addEventListener('click', () => {
+          closeModal('evModal');
+          sfxElevator();
+          travelTo(targetId, 51, 9, 'down');
+        });
+      }
+      wrap.appendChild(b);
+    }
+  }
+
+  function openModal(id) {
+    if (id === 'evModal') buildEvButtons();
+    if (id === 'guideModal') {
+      document.querySelectorAll('#structDiagram .struct-node').forEach(el => {
+        el.classList.toggle('active', el.dataset.map === player.mapId);
+      });
+    }
+    document.getElementById(id).classList.add('open');
+    modalOpen = true;
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    modalOpen = false;
+  }
+
+  function readSchoolQuizBestScore() {
+    try {
+      const saved = window.localStorage.getItem(SCHOOL_QUIZ_STORAGE_KEY);
+      if (saved === null) return 0;
+      const score = Number(saved);
+      return Number.isSafeInteger(score) && score >= 0 ? score : null;
+    } catch (error) {
+      console.error('학교 구조 퀴즈 최고 점수를 읽지 못했습니다.', error);
+      return null;
+    }
+  }
+
+  function saveSchoolQuizBestScore(score) {
+    try {
+      window.localStorage.setItem(SCHOOL_QUIZ_STORAGE_KEY, String(score));
+      return true;
+    } catch (error) {
+      console.error('학교 구조 퀴즈 최고 점수를 저장하지 못했습니다.', error);
+      return false;
+    }
+  }
+
+  function shuffleQuizItems(items) {
+    const shuffled = [...items];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  }
+
+  function formatQuizTime(milliseconds) {
+    const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  function appendQuizStat(container, label, value, id) {
+    const stat = document.createElement('div');
+    stat.className = 'school-quiz-stat';
+    const title = document.createElement('span');
+    title.textContent = label;
+    const amount = document.createElement('strong');
+    amount.id = id;
+    amount.textContent = value;
+    stat.append(title, amount);
+    container.append(stat);
+  }
+
+  function renderSchoolQuizIntro() {
+    const content = document.getElementById('schoolQuizContent');
+    content.textContent = '';
+    schoolQuiz.bestScore = readSchoolQuizBestScore();
+
+    const intro = document.createElement('p');
+    intro.textContent = '3분 동안 학교 구조 문제를 최대한 많이 풀어 보세요. 정답은 10점, 오답은 0점이며 문제와 선택지는 순서가 섞입니다.';
+    content.append(intro);
+
+    const record = document.createElement('p');
+    record.textContent = schoolQuiz.bestScore === null
+      ? '이 브라우저에서 최고 점수를 읽을 수 없습니다.'
+      : `이 기기의 최고 점수: ${schoolQuiz.bestScore}점`;
+    content.append(record);
+
+    const start = document.createElement('button');
+    start.type = 'button';
+    start.className = 'school-quiz-primary';
+    start.textContent = '3분 도전 시작';
+    start.addEventListener('click', startSchoolQuiz);
+    content.append(start);
+  }
+
+  function openSchoolQuiz() {
+    if (schoolQuiz.timerId !== null) window.clearInterval(schoolQuiz.timerId);
+    if (schoolQuiz.advanceId !== null) window.clearTimeout(schoolQuiz.advanceId);
+    schoolQuiz.running = false;
+    renderSchoolQuizIntro();
+    openModal('schoolQuizModal');
+  }
+
+  function updateSchoolQuizStatus() {
+    const timer = document.getElementById('schoolQuizTimer');
+    if (!timer) return;
+    const remaining = schoolQuiz.deadline - Date.now();
+    timer.textContent = formatQuizTime(remaining);
+    timer.classList.toggle('school-quiz-warning', remaining <= 30000);
+    document.getElementById('schoolQuizScore').textContent = String(schoolQuiz.score);
+    document.getElementById('schoolQuizBest').textContent =
+      schoolQuiz.bestScore === null ? '—' : String(schoolQuiz.bestScore);
+  }
+
+  function renderNextSchoolQuizQuestion() {
+    if (!schoolQuiz.running) return;
+    if (Date.now() >= schoolQuiz.deadline) {
+      finishSchoolQuiz();
+      return;
+    }
+    if (schoolQuiz.questionBag.length === 0) {
+      schoolQuiz.questionBag = shuffleQuizItems(
+        SCHOOL_QUIZ_QUESTIONS.map((_, index) => index)
+      );
+      if (schoolQuiz.questionBag.length > 1
+        && schoolQuiz.questionBag[schoolQuiz.questionBag.length - 1] === schoolQuiz.lastQuestionIndex) {
+        [schoolQuiz.questionBag[0], schoolQuiz.questionBag[schoolQuiz.questionBag.length - 1]] =
+          [schoolQuiz.questionBag[schoolQuiz.questionBag.length - 1], schoolQuiz.questionBag[0]];
+      }
+    }
+
+    const questionIndex = schoolQuiz.questionBag.pop();
+    schoolQuiz.lastQuestionIndex = questionIndex;
+    schoolQuiz.currentQuestion = SCHOOL_QUIZ_QUESTIONS[questionIndex];
+    const content = document.getElementById('schoolQuizContent');
+    content.textContent = '';
+
+    const status = document.createElement('div');
+    status.className = 'school-quiz-status';
+    appendQuizStat(status, '남은 시간', '3:00', 'schoolQuizTimer');
+    appendQuizStat(status, '현재 점수', String(schoolQuiz.score), 'schoolQuizScore');
+    appendQuizStat(
+      status,
+      '기기 최고',
+      schoolQuiz.bestScore === null ? '—' : String(schoolQuiz.bestScore),
+      'schoolQuizBest'
+    );
+    content.append(status);
+
+    const progress = document.createElement('strong');
+    progress.id = 'schoolQuizProgress';
+    progress.textContent = `문제 ${schoolQuiz.answered + 1}`;
+    content.append(progress);
+
+    const prompt = document.createElement('p');
+    prompt.className = 'school-quiz-question';
+    prompt.textContent = schoolQuiz.currentQuestion.question;
+    content.append(prompt);
+
+    const options = document.createElement('div');
+    options.className = 'school-quiz-options';
+    for (const option of shuffleQuizItems(schoolQuiz.currentQuestion.options)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'school-quiz-answer';
+      button.textContent = option;
+      button.dataset.correct = String(option === schoolQuiz.currentQuestion.answer);
+      button.addEventListener('click', () => answerSchoolQuizQuestion(button));
+      options.append(button);
+    }
+    content.append(options);
+
+    const feedback = document.createElement('p');
+    feedback.className = 'school-quiz-feedback';
+    feedback.id = 'schoolQuizFeedback';
+    content.append(feedback);
+    updateSchoolQuizStatus();
+  }
+
+  function answerSchoolQuizQuestion(selectedButton) {
+    if (!schoolQuiz.running || Date.now() >= schoolQuiz.deadline) {
+      finishSchoolQuiz();
+      return;
+    }
+    const correct = selectedButton.dataset.correct === 'true';
+    schoolQuiz.answered++;
+    if (correct) schoolQuiz.score += 10;
+
+    const feedback = document.getElementById('schoolQuizFeedback');
+    const buttons = document.querySelectorAll('#schoolQuizContent .school-quiz-answer');
+    buttons.forEach(button => {
+      button.disabled = true;
+      if (button.dataset.correct === 'true') button.classList.add('correct');
+    });
+    if (!correct) selectedButton.classList.add('incorrect');
+    feedback.textContent = correct
+      ? '정답! 10점을 얻었습니다.'
+      : `오답이에요. 정답: ${schoolQuiz.currentQuestion.answer}`;
+    updateSchoolQuizStatus();
+
+    schoolQuiz.advanceId = window.setTimeout(() => {
+      schoolQuiz.advanceId = null;
+      renderNextSchoolQuizQuestion();
+    }, 350);
+  }
+
+  function startSchoolQuiz() {
+    schoolQuiz.running = true;
+    schoolQuiz.score = 0;
+    schoolQuiz.answered = 0;
+    schoolQuiz.deadline = Date.now() + 180000;
+    schoolQuiz.questionBag = [];
+    schoolQuiz.lastQuestionIndex = -1;
+    renderNextSchoolQuizQuestion();
+    schoolQuiz.timerId = window.setInterval(() => {
+      updateSchoolQuizStatus();
+      if (Date.now() >= schoolQuiz.deadline) finishSchoolQuiz();
+    }, 250);
+  }
+
+  function finishSchoolQuiz() {
+    if (!schoolQuiz.running) return;
+    schoolQuiz.running = false;
+    if (schoolQuiz.timerId !== null) window.clearInterval(schoolQuiz.timerId);
+    if (schoolQuiz.advanceId !== null) window.clearTimeout(schoolQuiz.advanceId);
+    schoolQuiz.timerId = null;
+    schoolQuiz.advanceId = null;
+
+    const previousBest = readSchoolQuizBestScore();
+    const bestScore = previousBest === null
+      ? schoolQuiz.score
+      : Math.max(previousBest, schoolQuiz.score);
+    const saved = saveSchoolQuizBestScore(bestScore);
+    schoolQuiz.bestScore = saved ? bestScore : previousBest;
+
+    const content = document.getElementById('schoolQuizContent');
+    content.textContent = '';
+    const result = document.createElement('p');
+    result.className = 'school-quiz-question';
+    result.textContent = `도전 종료! ${schoolQuiz.answered}문제 중 정답 점수는 ${schoolQuiz.score}점입니다.`;
+    content.append(result);
+
+    const record = document.createElement('p');
+    record.textContent = saved
+      ? `이 기기의 최고 점수: ${bestScore}점`
+      : '최고 점수를 이 기기에 저장하지 못했습니다. 브라우저 저장소 설정을 확인해 주세요.';
+    content.append(record);
+
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'school-quiz-primary';
+    retry.textContent = '다시 도전';
+    retry.addEventListener('click', startSchoolQuiz);
+    content.append(retry);
+  }
+
+  function closeSchoolQuiz() {
+    if (schoolQuiz.running) finishSchoolQuiz();
+    closeModal('schoolQuizModal');
+  }
+
+  function openFloorMap() {
+    if (floorMapOpen || modalOpen || dialogueOpen) return;
+    floorMapOpen = true;
+    modalOpen = true;
+    const overlay = document.getElementById('floorMapOverlay');
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    renderFloorMap(MAPS[player.mapId]);
+  }
+
+  function closeFloorMap() {
+    if (!floorMapOpen) return;
+    floorMapOpen = false;
+    modalOpen = false;
+    const overlay = document.getElementById('floorMapOverlay');
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  function toggleFloorMap() {
+    if (floorMapOpen) closeFloorMap();
+    else openFloorMap();
+  }
+
+  function showFloorBanner(mapObj) {
+    const el = document.getElementById('floorBanner');
+    document.getElementById('floorBannerTitle').textContent = mapObj.name;
+    document.getElementById('floorBannerSub').textContent = mapObj.sub;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function travelTo(mapId, tx, ty, dir = 'down') {
+    if (transitioning || !MAPS[mapId]) return;
+    transitioning = true;
+    const fade = document.getElementById('fadeOverlay');
+    fade.style.opacity = '1';
+    sfxTransition();
+    setTimeout(() => {
+      player.mapId = mapId;
+      player.x = tx * TILE + TILE / 2;
+      player.y = ty * TILE + TILE / 2;
+      player.dir = dir;
+      cam.x = player.x;
+      cam.y = player.y;
+      updateHudText();
+      showFloorBanner(MAPS[mapId]);
+      fade.style.opacity = '0';
+      setTimeout(() => { transitioning = false; }, 190);
+    }, 200);
+  }
+
+  function getCurrentZoneLabel() {
+    const m = MAPS[player.mapId];
+    const tx = Math.floor(player.x / TILE);
+    const ty = Math.floor(player.y / TILE);
+    for (let i = m.zones.length - 1; i >= 0; i--) {
+      const z = m.zones[i];
+      if (tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h) return z.label;
+    }
+    return '복도';
+  }
+
+  let lastLocKey = '';
+  function updateHudText() {
+    const m = MAPS[player.mapId];
+    const zone = getCurrentZoneLabel();
+    const key = `${m.shortName}|${zone}`;
+    if (key !== lastLocKey) {
+      lastLocKey = key;
+      document.getElementById('locText').textContent = `지금 [${m.shortName} · ${zone}]에 있어요`;
+      document.getElementById('minimapTitle').textContent = `${m.shortName} 지도`;
+    }
+  }
+
+  // Dialogue System (RPG Maker style!)
+  function openDialogue(speaker, lines) {
+    dialogueSpeaker = speaker;
+    dialogueLines = Array.isArray(lines) ? lines : [lines];
+    dialogueIndex = 0;
+    dialogueOpen = true;
+    renderDialogueLine();
+    document.getElementById('dialogueBox').classList.add('open');
+    sfxTalk();
+  }
+
+  function renderDialogueLine() {
+    document.getElementById('dialogueSpeaker').textContent = dialogueSpeaker;
+    document.getElementById('dialogueText').textContent = dialogueLines[dialogueIndex];
+    document.getElementById('dialogueNext').textContent =
+      dialogueIndex < dialogueLines.length - 1 ? '[E / 클릭] 다음 ▸' : '[E / 클릭] 닫기 ▾';
+  }
+
+  function advanceDialogue() {
+    if (!dialogueOpen) return;
+    if (dialogueIndex < dialogueLines.length - 1) {
+      dialogueIndex++;
+      renderDialogueLine();
+      sfxTalk();
+    } else {
+      dialogueOpen = false;
+      document.getElementById('dialogueBox').classList.remove('open');
+    }
+  }
+
+  // =========================================================================
+  // 8. COLLISION DETECTION & INTERACTION CHECK
+  // =========================================================================
+  function isSolidAt(m, px, py) {
+    const halfW = 11, halfH = 9;
+    const pts = [
+      [px - halfW, py - halfH], [px + halfW, py - halfH],
+      [px - halfW, py + halfH], [px + halfW, py + halfH]
+    ];
+    for (const [cx, cy] of pts) {
+      const tx = Math.floor(cx / TILE);
+      const ty = Math.floor(cy / TILE);
+      if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return true;
+      if (SOLID_TILES.has(m.tiles[ty][tx])) return true;
+    }
+    // Check solid props (compact footprint so walking around desks feels spacious!)
+    for (const p of m.props) {
+      if (!p.solid) continue;
+      const rx = p.x * TILE + 8;
+      const ry = p.y * TILE + 12;
+      const rw = TILE - 16;
+      const rh = TILE - 18;
+      if (px + halfW > rx && px - halfW < rx + rw && py + halfH > ry && py - halfH < ry + rh) {
+        return true;
+      }
+    }
+    // Check NPC collision
+    for (const n of m.npcs) {
+      const nx = n.x * TILE + TILE / 2;
+      const ny = n.y * TILE + TILE / 2;
+      if (Math.hypot(px - nx, py - ny) < 24) return true;
+    }
+    return false;
+  }
+
+  function findNearbyPrompt() {
+    const m = MAPS[player.mapId];
+    const ptx = player.x / TILE;
+    const pty = player.y / TILE;
+
+    // 1. Portals (stairs, annex blue doors, playground glass door, E/V)
+    let best = null, bestDist = 1.65;
+    for (const pt of m.portals) {
+      const cx = pt.x + (pt.w || 1) / 2;
+      const cy = pt.y + (pt.h || 1) / 2;
+      const d = pt.w > 1 || pt.h > 1
+        ? Math.hypot(
+          ptx - Math.max(pt.x, Math.min(ptx, pt.x + pt.w)),
+          pty - Math.max(pt.y, Math.min(pty, pt.y + pt.h))
+        )
+        : Math.hypot(ptx - cx, pty - cy);
+      if (d < bestDist) {
+        bestDist = d;
+        best = { kind: 'portal', data: pt, label: pt.label, x: cx * TILE, y: cy * TILE - 32 };
+      }
+    }
+    if (best) return best;
+
+    // 2. NPCs
+    for (const n of m.npcs) {
+      const d = Math.hypot(ptx - (n.x + 0.5), pty - (n.y + 0.5));
+      if (d < 1.65) {
+        return { kind: 'npc', data: n, label: `${n.name}와 대화`, x: (n.x + 0.5) * TILE, y: n.y * TILE - 22 };
+      }
+    }
+
+    // 3. Inspectable Props
+    for (const p of m.props) {
+      if (!p.inspect) continue;
+      const d = Math.hypot(ptx - (p.x + 0.5), pty - (p.y + 0.5));
+      if (d < 1.45) {
+        return { kind: 'prop', data: p, label: '살펴보기', x: (p.x + 0.5) * TILE, y: p.y * TILE - 18 };
+      }
+    }
+    return null;
+  }
+
+  function triggerInteract() {
+    if (modalOpen) return;
+    if (dialogueOpen) { advanceDialogue(); return; }
+    if (!activePrompt) return;
+    ensureAudio();
+
+    if (activePrompt.kind === 'portal') {
+      const pt = activePrompt.data;
+      if (pt.type === 'school_quiz') {
+        openSchoolQuiz();
+      } else if (pt.type === 'ev') {
+        openModal('evModal');
+      } else {
+        travelTo(pt.targetMap, pt.targetX, pt.targetY, pt.targetDir || 'down');
+      }
+    } else if (activePrompt.kind === 'npc') {
+      openDialogue(activePrompt.data.name, activePrompt.data.lines);
+    } else if (activePrompt.kind === 'prop') {
+      openDialogue('조사 결과', [activePrompt.data.inspect]);
+    }
+  }
+
+  // =========================================================================
+  // 9. CUTE CHIBI PIXEL CHARACTER RENDERER
+  // =========================================================================
+  function drawCharacter(ctx, px, py, dir, frame, opts = {}) {
+    const hair = opts.hair || '#1e293b';
+    const shirt = opts.shirt || '#3b82f6';
+    const pants = opts.pants || '#334155';
+    const bob = frame === 1 ? -2 : 0;
+    const stepL = frame === 1 ? -3 : (frame === 2 ? 3 : 0);
+    const stepR = -stepL;
+
+    const x = Math.round(px);
+    const y = Math.round(py);
+
+    // Contact shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 12, 13, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shoes / legs
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(x - 8, y + 5 + stepL * 0.4, 7, 8);
+    ctx.fillRect(x + 1, y + 5 + stepR * 0.4, 7, 8);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x - 7, y + 9 + stepL * 0.4, 5, 2);
+    ctx.fillRect(x + 2, y + 9 + stepR * 0.4, 5, 2);
+
+    // Body (School blazer/uniform)
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(x - 10, y - 10 + bob, 20, 17);
+    ctx.fillStyle = shirt;
+    ctx.fillRect(x - 8, y - 8 + bob, 16, 13);
+    // White collar & tie on front
+    if (dir === 'down') {
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - 4, y - 8 + bob, 8, 5);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(x - 1, y - 6 + bob, 2, 6);
+    } else if (dir === 'up') {
+      // Cute yellow backpack!
+      ctx.fillStyle = '#1f2937'; ctx.fillRect(x - 8, y - 7 + bob, 16, 13);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(x - 6, y - 5 + bob, 12, 9);
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(x - 6, y - 1 + bob, 12, 3);
+    }
+
+    // Head
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(x - 13, y - 32 + bob, 26, 24);
+    ctx.fillStyle = '#ffe2c6';
+    ctx.fillRect(x - 11, y - 28 + bob, 22, 18);
+
+    // Hair
+    ctx.fillStyle = hair;
+    ctx.fillRect(x - 11, y - 30 + bob, 22, dir === 'up' ? 18 : 8);
+    if (dir === 'left') ctx.fillRect(x - 11, y - 30 + bob, 10, 17);
+    if (dir === 'right') ctx.fillRect(x + 1, y - 30 + bob, 10, 17);
+    if (dir === 'down') {
+      // Cute bangs & highlight
+      ctx.fillRect(x - 11, y - 24 + bob, 4, 5);
+      ctx.fillRect(x + 7, y - 24 + bob, 4, 5);
+    }
+    // Hair shine
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(x - 7, y - 28 + bob, 5, 2);
+
+    // Eyes & cheeks
+    const blink = (tick % 160 > 152);
+    if (dir === 'down') {
+      if (!blink) {
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(x - 7, y - 18 + bob, 3, 5);
+        ctx.fillRect(x + 4, y - 18 + bob, 3, 5);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x - 6, y - 18 + bob, 1, 2);
+        ctx.fillRect(x + 5, y - 18 + bob, 1, 2);
+      } else {
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(x - 7, y - 16 + bob, 4, 2);
+        ctx.fillRect(x + 3, y - 16 + bob, 4, 2);
+      }
+      ctx.fillStyle = '#fda4af';
+      ctx.fillRect(x - 10, y - 13 + bob, 3, 2);
+      ctx.fillRect(x + 7, y - 13 + bob, 3, 2);
+    } else if (dir === 'left') {
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(x - 8, y - 18 + bob, 3, 5);
+      ctx.fillStyle = '#fda4af';
+      ctx.fillRect(x - 9, y - 13 + bob, 3, 2);
+    } else if (dir === 'right') {
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(x + 5, y - 18 + bob, 3, 5);
+      ctx.fillStyle = '#fda4af';
+      ctx.fillRect(x + 6, y - 13 + bob, 3, 2);
+    }
+  }
+
+  function drawNamePill(ctx, text, px, py, bg = '#fffdf5') {
+    ctx.font = '800 11px "Pretendard", "Malgun Gothic", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const pw = tw + 12;
+    const ph = 18;
+    const bx = Math.round(px - pw / 2);
+    const by = Math.round(py);
+    ctx.fillStyle = '#1f2937';
+    roundRect(ctx, bx, by + 2, pw, ph, 7, true);
+    ctx.fillStyle = bg;
+    roundRect(ctx, bx, by, pw, ph, 7, true);
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 2;
+    roundRect(ctx, bx, by, pw, ph, 7, false);
+    ctx.fillStyle = '#1f2937';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, px, by + ph / 2 + 0.5);
+  }
+
+  function roundRect(ctx, x, y, w, h, r, fill) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    if (fill) ctx.fill(); else ctx.stroke();
+  }
+
+  // =========================================================================
+  // 10. MAIN RENDER LOOP
+  // =========================================================================
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function update(dt) {
+    tick++;
+    const m = MAPS[player.mapId];
+
+    // Movement input
+    if (!transitioning && !dialogueOpen && !modalOpen) {
+      let vx = 0, vy = 0;
+      if (keys.ArrowLeft || keys.KeyA || touchDir.left) vx -= 1;
+      if (keys.ArrowRight || keys.KeyD || touchDir.right) vx += 1;
+      if (keys.ArrowUp || keys.KeyW || touchDir.up) vy -= 1;
+      if (keys.ArrowDown || keys.KeyS || touchDir.down) vy += 1;
+
+      if (vx !== 0 || vy !== 0) {
+        const len = Math.hypot(vx, vy);
+        vx /= len; vy /= len;
+        const isRunning = keys.ShiftLeft || keys.ShiftRight;
+        const speed = isRunning ? 360 : 250;
+        const stepX = vx * speed * dt;
+        const stepY = vy * speed * dt;
+
+        // Smooth axis-separated movement (doorway corner sliding!)
+        if (!isSolidAt(m, player.x + stepX, player.y)) player.x += stepX;
+        if (!isSolidAt(m, player.x, player.y + stepY)) player.y += stepY;
+
+        if (Math.abs(vx) > Math.abs(vy)) player.dir = vx < 0 ? 'right' : 'left';
+        else player.dir = vy < 0 ? 'up' : 'down';
+
+        player.moving = true;
+        player.walkTimer += dt * (isRunning ? 11 : 8);
+        player.walkFrame = [0, 1, 0, 2][Math.floor(player.walkTimer) % 4];
+        player.stepTimer += dt;
+        if (player.stepTimer > (isRunning ? 0.2 : 0.3)) {
+          player.stepTimer = 0;
+          sfxStep();
+        }
+      } else {
+        player.moving = false;
+        player.walkFrame = 0;
+        player.walkTimer = 0;
+      }
+    } else {
+      player.moving = false;
+      player.walkFrame = 0;
+    }
+
+    // Smooth open-world camera tracking clamped to viewport nicely
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const targetX = player.x;
+    const targetY = player.y;
+    cam.x += (targetX - cam.x) * Math.min(1, dt * 10);
+    cam.y += (targetY - cam.y) * Math.min(1, dt * 10);
+
+    // Clamp only if map bigger than screen; otherwise center map!
+    const worldW = m.w * TILE;
+    const worldH = m.h * TILE;
+    if (worldW <= vw) cam.x = worldW / 2;
+    else cam.x = Math.max(vw / 2 - 40, Math.min(worldW - vw / 2 + 40, cam.x));
+    if (worldH <= vh) cam.y = worldH / 2;
+    else cam.y = Math.max(vh / 2 - 60, Math.min(worldH - vh / 2 + 60, cam.y));
+
+    updateHudText();
+    activePrompt = (!dialogueOpen && !modalOpen && !transitioning) ? findNearbyPrompt() : null;
+
+    const btn = document.getElementById('interactBtn');
+    if (activePrompt) {
+      btn.style.display = 'inline-flex';
+      document.getElementById('interactLabel').textContent = activePrompt.label;
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+
+  function render() {
+    const m = MAPS[player.mapId];
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    // Outer background (Indoor = crisp blueprint slate; Outdoor = bright spring green!)
+    if (m.bgType === 'outdoor') {
+      ctx.fillStyle = '#5eb84c';
+      ctx.fillRect(0, 0, vw, vh);
+    } else {
+      ctx.fillStyle = '#252f3f';
+      ctx.fillRect(0, 0, vw, vh);
+      // Subtle pixel dots outside building (clean blueprint feel!)
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      const offX = ((-Math.floor(cam.x)) % 24 + 24) % 24;
+      const offY = ((-Math.floor(cam.y)) % 24 + 24) % 24;
+      for (let gx = offX; gx < vw; gx += 24) {
+        for (let gy = offY; gy < vh; gy += 24) {
+          ctx.fillRect(gx, gy, 2, 2);
+        }
+      }
+    }
+
+    const ox = Math.floor(vw / 2 - cam.x);
+    const oy = Math.floor(vh / 2 - cam.y);
+
+    // Visible tile bounds
+    const startX = Math.max(0, Math.floor(-ox / TILE) - 1);
+    const endX = Math.min(m.w - 1, Math.ceil((vw - ox) / TILE) + 1);
+    const startY = Math.max(0, Math.floor(-oy / TILE) - 1);
+    const endY = Math.min(m.h - 1, Math.ceil((vh - oy) / TILE) + 1);
+
+    // Layer 1: Tiles
+    for (let ty = startY; ty <= endY; ty++) {
+      for (let tx = startX; tx <= endX; tx++) {
+        const t = m.tiles[ty][tx];
+        const underlay = t === T.STAIR_UP || t === T.STAIR_DOWN
+          ? m.stairUnderlays[ty * m.w + tx]
+          : t;
+        const tile = underlay === undefined ? T.GRANITE : underlay;
+        if (tile === T.VOID) continue;
+        const img = tileCache[tile];
+        if (img) {
+          ctx.drawImage(img, ox + tx * TILE, oy + ty * TILE, TILE, TILE);
+        }
+      }
+    }
+
+    for (const stair of m.stairs) {
+      const sx = ox + stair.x * TILE;
+      const sy = oy + stair.y * TILE;
+      if (sx < -TILE * STAIR_TILES || sx > vw || sy < -TILE * STAIR_TILES || sy > vh) continue;
+      ctx.drawImage(tileCache[stair.isUp ? T.STAIR_UP : T.STAIR_DOWN], sx, sy);
+    }
+
+    // Subtle glowing portal tile pulses so stairs & doors are super readable
+    const pulse = 0.25 + 0.15 * Math.sin(tick * 0.1);
+    for (const pt of m.portals) {
+      if (pt.type === 'stair_up' || pt.type === 'stair_down') continue;
+      ctx.fillStyle = pt.color || '#facc15';
+      ctx.globalAlpha = pulse;
+      ctx.fillRect(ox + pt.x * TILE, oy + pt.y * TILE, (pt.w || 1) * TILE, (pt.h || 1) * TILE);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = pt.color || '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(ox + pt.x * TILE + 2, oy + pt.y * TILE + 2, (pt.w || 1) * TILE - 4, (pt.h || 1) * TILE - 4);
+    }
+
+    // Layer 2: Y-sorted Props, NPCs, and Player!
+    const drawList = [];
+    for (const p of m.props) {
+      if (p.x < startX - 1 || p.x > endX + 1 || p.y < startY - 1 || p.y > endY + 2) continue;
+      drawList.push({
+        y: (p.kind === 'chalkboard' || p.kind === 'board') ? p.y * TILE - 10 : p.y * TILE + 36,
+        draw: () => drawProp(ctx, p, ox + p.x * TILE, oy + p.y * TILE, tick)
+      });
+    }
+    for (const n of m.npcs) {
+      drawList.push({
+        y: n.y * TILE + 36,
+        draw: () => {
+          const nx = ox + n.x * TILE + TILE / 2;
+          const ny = oy + n.y * TILE + TILE / 2;
+          const idleBob = Math.floor(tick / 40) % 2;
+          drawCharacter(ctx, nx, ny, n.dir, idleBob === 1 ? 0 : 0, n);
+          drawNamePill(ctx, n.name, nx, ny - 54, '#fff9d6');
+        }
+      });
+    }
+    drawList.push({
+      y: player.y + 12,
+      draw: () => {
+        const px = ox + player.x;
+        const py = oy + player.y;
+        drawCharacter(ctx, px, py, player.dir, player.walkFrame, {
+          hair: '#1e293b', shirt: '#3b82f6', pants: '#1e3a5f'
+        });
+      }
+    });
+
+    drawList.sort((a, b) => a.y - b.y);
+    for (const item of drawList) item.draw();
+
+    // Layer 3: Floating Room Signboards (Cute Vibe-App-Gallery aesthetic!)
+    for (const s of m.signs) {
+      const sx = ox + s.x * TILE;
+      const sy = oy + s.y * TILE;
+      if (sx < -120 || sx > vw + 120 || sy < -60 || sy > vh + 60) continue;
+
+      ctx.font = '900 12px "Pretendard", "Malgun Gothic", sans-serif';
+      const tw = ctx.measureText(s.text).width;
+      const pw = Math.max(46, tw + 16);
+      const ph = s.sub ? 30 : 22;
+      const bx = Math.round(sx - pw / 2);
+      const by = Math.round(sy - ph);
+
+      ctx.fillStyle = '#1f2937';
+      roundRect(ctx, bx, by + 2.5, pw, ph, 8, true);
+      const isWoodPlaque = s.text.includes('登龍門');
+      ctx.fillStyle = isWoodPlaque ? '#8c5526' : (s.special ? '#fde047' : '#fffdf5');
+      roundRect(ctx, bx, by, pw, ph, 8, true);
+      ctx.strokeStyle = '#1f2937';
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, bx, by, pw, ph, 8, false);
+
+      ctx.fillStyle = isWoodPlaque ? '#fef08a' : '#1f2937';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (s.sub) {
+        ctx.font = '900 11.5px "Pretendard", "Malgun Gothic", sans-serif';
+        ctx.fillText(s.text, sx, by + 10);
+        ctx.font = '700 9px "Pretendard", "Malgun Gothic", sans-serif';
+        ctx.fillStyle = isWoodPlaque ? '#fde68a' : (s.special ? '#92400e' : '#64748b');
+        ctx.fillText(s.sub, sx, by + 22);
+      } else {
+        ctx.fillText(s.text, sx, by + ph / 2 + 0.5);
+      }
+    }
+
+    // Layer 4: In-world floating [E] bubble over nearby interactive target
+    if (activePrompt) {
+      const bx = ox + activePrompt.x;
+      const by = oy + activePrompt.y + Math.sin(tick * 0.14) * 3.5;
+      drawNamePill(ctx, `E · ${activePrompt.label}`, bx, by - 12, '#ffe47a');
+    }
+
+    // Render Current-Floor-Only Minimap
+    renderMinimap(m);
+    renderFloorMap(m);
+  }
+
+  function renderMinimap(m) {
+    if (document.getElementById('minimapBox').classList.contains('collapsed')) return;
+    const maxW = miniExpanded ? 320 : 210;
+    const maxH = miniExpanded ? 170 : 100;
+    renderMapCanvas(m, miniCanvas, miniCtx, maxW, maxH, false, true);
+  }
+
+  function renderFloorMap(m) {
+    if (!floorMapOpen) return;
+    const stage = document.getElementById('floorMapStage');
+    document.getElementById('floorMapTitle').textContent = `${m.name} · 상세 지도`;
+    renderMapCanvas(
+      m,
+      floorMapCanvas,
+      floorMapCtx,
+      Math.max(1, stage.clientWidth - 36),
+      Math.max(1, stage.clientHeight - 36),
+      true,
+      true
+    );
+  }
+
+  function renderMapCanvas(m, targetCanvas, targetCtx, maxW, maxH, showLabels, showPlayer) {
+    const scale = Math.min(maxW / m.w, maxH / m.h);
+    const cw = Math.max(1, Math.round(m.w * scale));
+    const ch = Math.max(1, Math.round(m.h * scale));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelW = Math.round(cw * dpr);
+    const pixelH = Math.round(ch * dpr);
+    if (targetCanvas.width !== pixelW || targetCanvas.height !== pixelH) {
+      targetCanvas.width = pixelW;
+      targetCanvas.height = pixelH;
+    }
+    targetCanvas.style.width = `${cw}px`;
+    targetCanvas.style.height = `${ch}px`;
+    targetCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    targetCtx.fillStyle = m.bgType === 'outdoor' ? '#5eb84c' : '#26303d';
+    targetCtx.fillRect(0, 0, cw, ch);
+
+    for (let ty = 0; ty < m.h; ty++) {
+      for (let tx = 0; tx < m.w; tx++) {
+        const t = m.tiles[ty][tx];
+        if (t === T.VOID) continue;
+        let col = '#f6efe0';
+        if (t === T.WOOD) col = '#d9a66b';
+        else if (t === T.WALL || t === T.WALL_WIN || t === T.WALL_BLUE || t === T.WALL_BRICK || t === T.WALL_DARK || t === T.WALL_GLASS) col = WALL_COLOR;
+        else if (t === T.LAB) col = '#bae6fd';
+        else if (t === T.OFFICE) col = '#e6dfd3';
+        else if (t === T.MINT) col = '#bbf7d0';
+        else if (t === T.RESTROOM) col = '#bfdbfe';
+        else if (t === T.HALL) col = '#fcd34d';
+        else if (t === T.STUDY) col = '#ddd6fe';
+        else if (t === T.STORE) col = '#fed7aa';
+        else if (t === T.GRANITE || t === T.BRIDGE || t === T.TACTILE) col = '#cbd5e1';
+        else if (t === T.GRASS || t === T.GRASS_ALT) col = '#84d96c';
+        else if (t === T.TRACK) col = '#eab98a';
+        else if (t === T.COURT) col = '#60a5fa';
+        else if (t === T.HEDGE) col = '#15803d';
+        else if (t === T.STAIR_UP) col = '#d49a58';
+        else if (t === T.STAIR_DOWN) col = '#8f582c';
+        else if (t === T.DOOR_BLUE) col = '#0284c7';
+        else if (t === T.DOOR_GLASS) col = '#4ade80';
+        else if (t === T.EV_TILE) col = '#a78bfa';
+
+        targetCtx.fillStyle = col;
+        targetCtx.fillRect(tx * scale, ty * scale, Math.ceil(scale), Math.ceil(scale));
+      }
+    }
+
+    for (const pt of m.portals) {
+      targetCtx.fillStyle = pt.color || '#f59e0b';
+      targetCtx.fillRect(
+        pt.x * scale - 1, pt.y * scale - 1,
+        Math.max(4, (pt.w || 1) * scale + 2), Math.max(4, (pt.h || 1) * scale + 2)
+      );
+    }
+
+    if (showLabels) drawFloorMapLabels(targetCtx, m, scale);
+
+    if (showPlayer) {
+      const px = (player.x / TILE) * scale;
+      const py = (player.y / TILE) * scale;
+      const radius = Math.max(3, Math.min(7, scale * 0.4));
+      targetCtx.fillStyle = '#fff';
+      targetCtx.beginPath();
+      targetCtx.arc(px, py, radius + 1.5, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#ef4444';
+      targetCtx.beginPath();
+      targetCtx.arc(px, py, radius, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+  }
+
+  function drawFloorMapLabels(targetCtx, m, scale) {
+    const labels = m.rooms.length
+      ? m.rooms.map(room => ({ x:room.x, y:room.y, w:room.w, h:room.h, label:room.label, subLabel:room.subLabel }))
+      : m.zones;
+
+    targetCtx.save();
+    targetCtx.textAlign = 'center';
+    targetCtx.textBaseline = 'middle';
+
+    for (const item of labels) {
+      if (!item.label) continue;
+      const x = item.x * scale;
+      const y = item.y * scale;
+      const width = item.w * scale;
+      const height = item.h * scale;
+      if (width < 24 || height < 20) continue;
+
+      const fontSize = Math.max(8, Math.min(16, scale * 1.25));
+      targetCtx.font = `900 ${fontSize}px "Malgun Gothic", sans-serif`;
+      const maxTextWidth = width - 10;
+      const lines = [];
+      let line = '';
+      for (const char of Array.from(item.label)) {
+        if (line && targetCtx.measureText(line + char).width > maxTextWidth) {
+          lines.push(line);
+          line = char;
+        } else {
+          line += char;
+        }
+      }
+      if (line) lines.push(line);
+
+      const visibleLines = lines.slice(0, 2);
+      const subLabel = item.subLabel && height > 58 ? item.subLabel : '';
+      const subFontSize = Math.max(7, fontSize * 0.72);
+      const lineHeight = fontSize + 1;
+      const contentHeight = visibleLines.length * lineHeight + (subLabel ? subFontSize + 2 : 0);
+      const boxWidth = Math.min(width - 4, Math.max(...visibleLines.map(text => targetCtx.measureText(text).width)) + 8);
+      const boxHeight = contentHeight + 6;
+      const centerX = x + width / 2;
+      const centerY = y + height / 2;
+
+      targetCtx.fillStyle = 'rgba(255, 253, 245, 0.88)';
+      targetCtx.fillRect(centerX - boxWidth / 2, centerY - boxHeight / 2, boxWidth, boxHeight);
+      targetCtx.strokeStyle = 'rgba(31, 41, 55, 0.75)';
+      targetCtx.lineWidth = 1;
+      targetCtx.strokeRect(centerX - boxWidth / 2, centerY - boxHeight / 2, boxWidth, boxHeight);
+      targetCtx.fillStyle = '#1f2937';
+      visibleLines.forEach((text, index) => {
+        targetCtx.fillText(text, centerX, centerY - contentHeight / 2 + lineHeight * (index + 0.5), maxTextWidth);
+      });
+      if (subLabel) {
+        targetCtx.font = `700 ${subFontSize}px "Malgun Gothic", sans-serif`;
+        targetCtx.fillText(subLabel, centerX, centerY + contentHeight / 2 - subFontSize / 2, maxTextWidth);
+      }
+    }
+    targetCtx.restore();
+  }
+
+  // =========================================================================
+  // 11. EVENT LISTENERS & LOOP START
+  // =========================================================================
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+      e.preventDefault();
+    }
+    ensureAudio();
+    keys[e.code] = true;
+
+    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
+      triggerInteract();
+    } else if (e.code === 'Escape') {
+      if (dialogueOpen) advanceDialogue();
+      ['evModal', 'guideModal', 'helpModal'].forEach(closeModal);
+      closeFloorMap();
+      closeSchoolQuiz();
+    } else if (e.code === 'KeyM' && !e.repeat) {
+      toggleFloorMap();
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  document.getElementById('interactBtn').addEventListener('click', triggerInteract);
+  document.getElementById('dialogueBox').addEventListener('click', advanceDialogue);
+
+  document.getElementById('btnGuide').addEventListener('click', () => openModal('guideModal'));
+  document.getElementById('btnHelp').addEventListener('click', () => openModal('helpModal'));
+  document.getElementById('btnHome').addEventListener('click', () => {
+    travelTo(START_STATE.mapId, START_STATE.tx, START_STATE.ty, START_STATE.dir);
+  });
+  document.getElementById('btnSound').addEventListener('click', (e) => {
+    soundOn = !soundOn;
+    ensureAudio();
+    e.currentTarget.textContent = soundOn ? '🔊 소리 ON' : '🔇 소리 OFF';
+    if (soundOn) playBeep(660, 0.1, 'triangle', 0.08);
+  });
+
+  document.getElementById('btnMiniToggle').addEventListener('click', (e) => {
+    const box = document.getElementById('minimapBox');
+    const col = box.classList.toggle('collapsed');
+    e.currentTarget.textContent = col ? '지도 펼치기' : '지도 접기';
+  });
+  document.getElementById('btnMiniSize').addEventListener('click', (e) => {
+    miniExpanded = !miniExpanded;
+    e.currentTarget.textContent = miniExpanded ? '축소' : '확대';
+  });
+  document.getElementById('btnOpenFloorMap').addEventListener('click', openFloorMap);
+  document.getElementById('closeFloorMap').addEventListener('click', closeFloorMap);
+  document.getElementById('floorMapOverlay').addEventListener('click', (event) => {
+    if (event.target.id === 'floorMapOverlay') closeFloorMap();
+  });
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.close));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', (e) => {
+      if (e.target !== bd) return;
+      if (bd.id === 'schoolQuizModal') closeSchoolQuiz();
+      else closeModal(bd.id);
+    });
+  });
+  document.getElementById('closeSchoolQuiz').addEventListener('click', closeSchoolQuiz);
+
+  // Touch Controls
+  document.querySelectorAll('.dpad button[data-dir]').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const set = (v) => {
+      touchDir[dir] = v;
+      btn.classList.toggle('pressed', v);
+      if (v) ensureAudio();
+    };
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); });
+    btn.addEventListener('pointerup', () => set(false));
+    btn.addEventListener('pointercancel', () => set(false));
+    btn.addEventListener('pointerleave', () => set(false));
+  });
+  document.getElementById('touchActBtn').addEventListener('click', triggerInteract);
+
+  // Welcome toast
+  showFloorBanner(MAPS.main_1);
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
